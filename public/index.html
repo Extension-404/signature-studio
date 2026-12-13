@@ -246,15 +246,13 @@ details summary{cursor:pointer;font-weight:700;font-size:.84rem;color:var(--pri)
           <button id="b-card-gif" class="btn" disabled title="מוריד את כל כרטיס הביקור כקובץ GIF מונפש אחד למחשב בלי שמירה בענן">🪪 הורד כרטיס GIF למחשב</button>
         </div>
         <div id="cloud-url-row" style="display:none;flex-direction:column;gap:8px;background:#ecfdf5;border:1px solid #a7f3d0;padding:10px;border-radius:8px">
-          <div style="font-size:.76rem;font-weight:700;color:#065f46">🔐 קישור אישי לכרטיס הביקור המלא (כולל חתימה מונפשת וקישור לחיץ לאתר/טלפון):</div>
+          <div style="font-size:.78rem;font-weight:700;color:#065f46">✅ החתימה והכרטיס מוכנים! לחץ להעתקה והדבק ישר בתיבת החתימה של Gmail (Ctrl+V):</div>
+          <button id="b-copy-gmail-auto" class="btn pri full">📋 העתק חתימה מוכנה ל-Gmail (ה-GIF + לחיצה פותחת את הכרטיס)</button>
           <div class="row" style="justify-content:space-between">
-            <input type="text" id="cloud-url-in" readonly style="flex:1;direction:ltr;font-size:.78rem;background:#fff">
-            <button id="b-copy-card-link" class="btn sm pri">📋 העתק קישור</button>
+            <input type="text" id="cloud-url-in" readonly style="flex:1;direction:ltr;font-size:.76rem;background:#fff">
+            <button id="b-copy-card-link" class="btn sm">🔗 העתק קישור כרטיס</button>
             <a id="b-open-card" class="btn sm ok" href="#tour-mail" target="_blank" rel="noopener noreferrer" style="text-decoration:none">👁️ פתח כרטיס</a>
-          </div>
-          <div class="row" style="justify-content:space-between;font-size:.74rem;color:#047857">
-            <span>קישור ישיר לתמונת ה-GIF למייל:</span>
-            <button id="b-copy-gif-link" class="btn sm">📋 העתק קישור GIF</button>
+            <button id="b-copy-gif-link" class="btn sm">🖼️ קישור GIF</button>
           </div>
         </div>
       </div>
@@ -890,6 +888,47 @@ function updateMailPreview(){
 ['m-name','m-role','m-phone','m-web'].forEach(id=>$(id).oninput=()=>updateMailPreview());
 
 let hostedCardUrl='';
+async function copyRichHtml(html){
+  try{
+    if(navigator.clipboard&&window.ClipboardItem){
+      const item=new ClipboardItem({
+        'text/html':new Blob([html],{type:'text/html'}),
+        'text/plain':new Blob([html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()],{type:'text/plain'})
+      });
+      await navigator.clipboard.write([item]);
+      return true;
+    }
+  }catch{}
+  try{
+    const d=document.createElement('div');
+    d.style.position='fixed';d.style.left='-9999px';d.innerHTML=html;
+    document.body.appendChild(d);
+    const rng=document.createRange();rng.selectNodeContents(d);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(rng);
+    const ok=document.execCommand('copy');
+    sel.removeAllRanges();document.body.removeChild(d);
+    return ok;
+  }catch{return false;}
+}
+
+$('b-copy-gmail-auto').onclick=async()=>{
+  if(!hostedGifUrl||!hostedCardUrl)return;
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const nm=esc($('m-name').value.trim()||'חתימה');
+  const rl=esc($('m-role').value.trim());
+  const ph=esc($('m-phone').value.trim());
+  const wb=esc($('m-web').value.trim());
+  const webHref=wb?(wb.includes('@')?`mailto:${wb}`:(/^https?:/i.test(wb)?wb:`https://${wb}`)):'';
+  const phHref=ph?`tel:${ph.replace(/[^+\d]/g,'')}`:'';
+  const meta=[
+    ph?`<a href="${phHref}" style="color:#334155;text-decoration:none">${ph}</a>`:'',
+    wb?`<a href="${webHref}" style="color:#4f46e5;text-decoration:none">${wb}</a>`:''
+  ].filter(Boolean).join(' &bull; ');
+  const html=`<table dir="rtl" cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tr><td style="padding-left:14px;vertical-align:middle"><a href="${hostedCardUrl}" target="_blank" title="לחץ לצפייה בכרטיס הביקור המלא" style="text-decoration:none;border:0"><img src="${hostedGifUrl}" alt="${nm}" width="180" style="display:block;border:0;max-width:180px;height:auto"></a></td><td style="border-right:3px solid #4f46e5;padding-right:12px;vertical-align:middle"><div style="font-size:15px;font-weight:700;color:#0f172a"><a href="${hostedCardUrl}" target="_blank" style="color:#0f172a;text-decoration:none">${nm}</a></div>${rl?`<div style="font-size:12px;color:#475569">${rl}</div>`:''}${meta?`<div style="font-size:12px;color:#334155;margin-top:4px">${meta}</div>`:''}<div style="font-size:11px;margin-top:5px"><a href="${hostedCardUrl}" target="_blank" style="color:#4f46e5;text-decoration:none;font-weight:700">📇 לפתיחת כרטיס הביקור המלא ↗</a></div></td></tr></table>`;
+  const ok=await copyRichHtml(html);
+  toast(ok?'החתימה המונפשת הועתקה! הדבק ב-Gmail (Ctrl+V) — לחיצה על ה-GIF תפתח את הכרטיס המלא':'שגיאה בהעתקה',ok?'ok':'err');
+};
+
 $('b-copy-card-link').onclick=async()=>{
   if(!hostedCardUrl)return;
   const ok=await copyText(hostedCardUrl);
