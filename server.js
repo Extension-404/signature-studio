@@ -288,16 +288,24 @@ async function handleCreateCard(req, res) {
     return sendJson(res, 400, { error: 'בקשת JSON לא תקינה' });
   }
 
-  const gifBase64 = typeof parsed.gifBase64 === 'string' ? parsed.gifBase64.replace(/\s+/g, '') : '';
-  if (!gifBase64) return sendJson(res, 400, { error: 'לא התקבל קובץ GIF' });
+  const rawImgB64 = typeof parsed.imageBase64 === 'string'
+    ? parsed.imageBase64
+    : (typeof parsed.gifBase64 === 'string' ? parsed.gifBase64 : '');
+  const imgBase64 = rawImgB64.replace(/\s+/g, '');
+  if (!imgBase64) return sendJson(res, 400, { error: 'לא התקבל קובץ תמונה או GIF' });
 
-  const gifBuf = Buffer.from(gifBase64, 'base64');
-  if (gifBuf.length < 100 || gifBuf.length > MAX_GIF_BYTES) {
-    return sendJson(res, 413, { error: 'גודל ה-GIF חורג מהמותר (מקסימום 600KB)' });
+  const imgBuf = Buffer.from(imgBase64, 'base64');
+  if (imgBuf.length < 64 || imgBuf.length > MAX_GIF_BYTES) {
+    return sendJson(res, 413, { error: 'גודל הקובץ חורג מהמותר (מקסימום 600KB)' });
   }
-  const header = gifBuf.subarray(0, 6).toString('ascii');
-  if (header !== 'GIF89a' && header !== 'GIF87a') {
-    return sendJson(res, 400, { error: 'הקובץ שנשלח אינו GIF תקין' });
+  let imgExt = '';
+  const h6 = imgBuf.subarray(0, 6).toString('ascii');
+  if (h6 === 'GIF89a' || h6 === 'GIF87a') imgExt = 'gif';
+  else if (imgBuf.length >= 8 && imgBuf[0] === 0x89 && imgBuf[1] === 0x50 && imgBuf[2] === 0x4E && imgBuf[3] === 0x47) imgExt = 'png';
+  else if (imgBuf.length >= 3 && imgBuf[0] === 0xFF && imgBuf[1] === 0xD8 && imgBuf[2] === 0xFF) imgExt = 'jpg';
+  else if (imgBuf.length >= 12 && imgBuf.subarray(0, 4).toString('ascii') === 'RIFF' && imgBuf.subarray(8, 12).toString('ascii') === 'WEBP') imgExt = 'webp';
+  if (!imgExt) {
+    return sendJson(res, 400, { error: 'פורמט תמונה לא נתמך (נתמכים: GIF, PNG, JPG, WebP)' });
   }
 
   const allowedThemes = new Set(['luxury-gold', 'royal-navy', 'marble-gold', 'emerald-dark', 'custom']);
@@ -314,21 +322,24 @@ async function handleCreateCard(req, res) {
     cardBg: sanitizeHex(parsed.cardBg, '#111114'),
     accentColor: sanitizeHex(parsed.accentColor, '#d4af37'),
     ctaText: sanitizeText(parsed.ctaText || 'ליצירת קשר', 40),
+    imgExt,
     createdAt: new Date().toISOString()
   };
   const metaBuf = Buffer.from(JSON.stringify(meta), 'utf8');
 
   try {
-    await ghPutFile(resolveCardRepoPath(id, 'gif'), gifBuf.toString('base64'), `Add card gif ${id}`);
+    await ghPutFile(resolveCardRepoPath(id, imgExt), imgBuf.toString('base64'), `Add card ${imgExt} ${id}`);
     await ghPutFile(resolveCardRepoPath(id, 'json'), metaBuf.toString('base64'), `Add card meta ${id}`);
-    cacheSet(`gif:${id}`, gifBuf);
+    cacheSet(`img:${imgExt}:${id}`, imgBuf);
     cacheSet(`meta:${id}`, meta);
     return sendJson(res, 200, {
       ok: true,
       id,
       cardPath: `/s/${id}`,
-      gifPath: `/g/${id}.gif`,
-      sizeKb: Number((gifBuf.length / 1024).toFixed(1))
+      gifPath: `/g/${id}.${imgExt}`,
+      imagePath: `/g/${id}.${imgExt}`,
+      imgExt,
+      sizeKb: Number((imgBuf.length / 1024).toFixed(1))
     });
   } catch (err) {
     console.error('Create card error:', err.message);
@@ -336,16 +347,24 @@ async function handleCreateCard(req, res) {
   }
 }
 
-async function handleServeGif(res, id) {
-  let buf = cacheGet(`gif:${id}`);
+const IMG_MIME = { gif: 'image/gif', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+
+async function handleServeMedia(res, id, ext) {
+  const mime = IMG_MIME[ext];
+  if (!mime) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Not Found');
+  }
+  const ck = `img:${ext}:${id}`;
+  let buf = cacheGet(ck);
   if (!buf) {
     try {
-      buf = await ghGetFileBuffer(resolveCardRepoPath(id, 'gif'));
-      if (buf) cacheSet(`gif:${id}`, buf);
+      buf = await ghGetFileBuffer(resolveCardRepoPath(id, ext));
+      if (buf) cacheSet(ck, buf);
     } catch (err) {
-      console.error('Fetch gif error:', err.message);
+      console.error('Fetch media error:', err.message);
       res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Error loading signature');
+      return res.end('Error loading media');
     }
   }
   if (!buf) {
@@ -353,7 +372,7 @@ async function handleServeGif(res, id) {
     return res.end('Not Found');
   }
   res.writeHead(200, {
-    'Content-Type': 'image/gif',
+    'Content-Type': mime,
     'Cache-Control': 'public, max-age=86400',
     'Access-Control-Allow-Origin': '*'
   });
@@ -435,7 +454,7 @@ h1{font-size:1.5rem;color:${t.title};font-weight:800;letter-spacing:-.01em}
     <div class="top-accent"></div>
     <div class="sig-wrap">
       <div class="sig-frame">
-        <img src="/g/${id}.gif" alt="חתימה מונפשת של ${nm}">
+        <img src="/g/${id}.${IMG_MIME[meta.imgExt] ? meta.imgExt : 'gif'}" alt="${meta.imgExt && meta.imgExt !== 'gif' ? 'לוגו של' : 'חתימה מונפשת של'} ${nm}">
       </div>
     </div>
     <div class="divider"></div>
@@ -484,8 +503,8 @@ const server = http.createServer((req, res) => {
     return handleCreateCard(req, res);
   }
 
-  const gifMatch = req.method === 'GET' && urlPath.match(/^\/g\/((?:\d{6}-[a-f0-9]{12}|[a-f0-9]{16}))\.gif$/);
-  if (gifMatch) return handleServeGif(res, gifMatch[1]);
+  const gifMatch = req.method === 'GET' && urlPath.match(/^\/g\/((?:\d{6}-[a-f0-9]{12}|[a-f0-9]{16}))\.(gif|png|jpg|webp)$/);
+  if (gifMatch) return handleServeMedia(res, gifMatch[1], gifMatch[2]);
 
   const cardMatch = req.method === 'GET' && urlPath.match(/^\/s\/((?:\d{6}-[a-f0-9]{12}|[a-f0-9]{16}))$/);
   if (cardMatch) return handleServeCard(res, cardMatch[1]);

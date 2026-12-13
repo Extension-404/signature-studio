@@ -226,6 +226,21 @@ details summary{cursor:pointer;font-weight:700;font-size:.84rem;color:var(--pri)
         <span id="cloud-badge" class="pill" style="display:none"></span>
       </div>
       <div class="cb">
+        <div class="row" style="justify-content:space-between;background:#f8fafc;border:1px solid var(--bdr);padding:6px 8px;border-radius:9px">
+          <div class="row" style="gap:6px">
+            <button id="m-src-sig" class="btn sm act" type="button">✍️ חתימה מונפשת (מהלוח)</button>
+            <button id="m-src-logo" class="btn sm" type="button">🖼️ לוגו סטטי (בלי הנפשה)</button>
+          </div>
+          <span style="font-size:.73rem;color:var(--mut)">אפשר להעלות לוגו וליצור כרטיס ביקור בלי לצייר</span>
+        </div>
+        <div id="m-logo-bar" class="row" style="display:none;background:#eef2ff;border:1px solid #c7d2fe;padding:8px 10px;border-radius:9px;justify-content:space-between">
+          <div class="row" style="gap:8px">
+            <input type="file" id="m-logo-in" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" style="display:none">
+            <button id="b-m-logo-up" class="btn sm pri" type="button">📤 בחר קובץ לוגו (PNG / JPG / SVG)</button>
+            <span id="m-logo-info" style="font-size:.76rem;color:#3730a3;font-weight:600">לא נבחר לוגו עדיין</span>
+          </div>
+          <button id="b-m-logo-clr" class="btn sm dng" type="button" style="display:none">✕ הסר לוגו</button>
+        </div>
         <div class="grid4">
           <input type="text" id="m-name" placeholder="שם מלא" value="ישראל ישראלי">
           <input type="text" id="m-role" placeholder="תפקיד / חברה" value="מנהל פרויקטים">
@@ -913,6 +928,16 @@ function updateMailPreview(){
   const ph=$('m-phone').value.trim(),wb=$('m-web').value.trim();
   $('mp-meta').textContent=[ph,wb].filter(Boolean).join(' • ');
   const img=$('mail-sig-img'),emp=$('mail-sig-empty');
+  if(cardMediaMode==='logo'){
+    if(!staticLogoDataUrl){
+      img.style.display='none';emp.style.display='block';
+      emp.textContent='העלה קובץ לוגו למעלה כדי לראות את כרטיס הביקור';
+      return;
+    }
+    img.src=staticLogoDataUrl;img.style.display='block';emp.style.display='none';
+    return;
+  }
+  emp.textContent='חתום בלוח כדי לראות את כרטיס הביקור';
   if(!S.strokes.length){img.style.display='none';emp.style.display='block';return;}
   if(lastGifUrl){img.src=lastGifUrl;img.style.display='block';emp.style.display='none';return;}
   clearTimeout(mailPrevTimer);
@@ -932,6 +957,70 @@ function updateMailPreview(){
 $('m-theme').onchange=()=>{
   $('m-custom-row').style.display=$('m-theme').value==='custom'?'flex':'none';
   updateMailPreview();
+};
+
+let cardMediaMode='sig',staticLogoDataUrl='',staticLogoB64='',staticLogoImg=null;
+function syncCardActionButtons(){
+  const ready=cardMediaMode==='logo'?Boolean(staticLogoB64):(S.strokes.length>0);
+  $('b-cloud-card').disabled=!ready;
+  $('b-card-gif').disabled=!ready;
+  $('b-card-gif').textContent=cardMediaMode==='logo'?'🖼️ הורד כרטיס תמונה למחשב':'🪪 הורד כרטיס GIF למחשב';
+  $('b-copy-gmail-auto').textContent=cardMediaMode==='logo'
+    ?'📋 העתק חתימה מוכנה ל-Gmail (הלוגו + לחיצה פותחת את הכרטיס)'
+    :'📋 העתק חתימה מוכנה ל-Gmail (ה-GIF + לחיצה פותחת את הכרטיס)';
+  $('b-copy-gif-link').textContent=cardMediaMode==='logo'?'🖼️ קישור לוגו':'🖼️ קישור GIF';
+}
+function setCardMediaMode(mode){
+  cardMediaMode=mode;
+  $('m-src-sig').classList.toggle('act',mode==='sig');
+  $('m-src-logo').classList.toggle('act',mode==='logo');
+  $('m-logo-bar').style.display=mode==='logo'?'flex':'none';
+  syncCardActionButtons();
+  updateMailPreview();
+}
+$('m-src-sig').onclick=()=>setCardMediaMode('sig');
+$('m-src-logo').onclick=()=>setCardMediaMode('logo');
+$('b-m-logo-up').onclick=()=>$('m-logo-in').click();
+$('b-m-logo-clr').onclick=()=>{
+  staticLogoDataUrl='';staticLogoB64='';staticLogoImg=null;
+  $('m-logo-in').value='';
+  $('m-logo-info').textContent='לא נבחר לוגו עדיין';
+  $('b-m-logo-clr').style.display='none';
+  syncCardActionButtons();updateMailPreview();
+};
+$('m-logo-in').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    const im=new Image();
+    im.onload=()=>{
+      const maxW=600,maxH=320;
+      const sc=Math.min(1,maxW/im.width,maxH/im.height);
+      const cw=Math.max(1,Math.round(im.width*sc)),ch=Math.max(1,Math.round(im.height*sc));
+      const oc=document.createElement('canvas');oc.width=cw;oc.height=ch;
+      const octx=oc.getContext('2d');
+      octx.clearRect(0,0,cw,ch);
+      octx.drawImage(im,0,0,cw,ch);
+      let dataUrl=oc.toDataURL('image/png');
+      let b64=dataUrl.split(',')[1];
+      if(b64.length*0.75>560*1024){
+        const jc=document.createElement('canvas');jc.width=cw;jc.height=ch;
+        const jctx=jc.getContext('2d');
+        jctx.fillStyle='#ffffff';jctx.fillRect(0,0,cw,ch);jctx.drawImage(im,0,0,cw,ch);
+        dataUrl=jc.toDataURL('image/jpeg',0.88);
+        b64=dataUrl.split(',')[1];
+      }
+      staticLogoDataUrl=dataUrl;staticLogoB64=b64;staticLogoImg=im;
+      const kb=(b64.length*0.75/1024).toFixed(1);
+      $('m-logo-info').textContent=`${f.name} (${cw}×${ch} • ${kb} KB)`;
+      $('b-m-logo-clr').style.display='inline-flex';
+      setCardMediaMode('logo');
+      toast('הלוגו נטען! לחץ על "צור קישור מאובטח לכרטיס"','ok');
+    };
+    im.onerror=()=>toast('לא ניתן לקרוא את קובץ התמונה','err');
+    im.src=ev.target.result;
+  };
+  rd.readAsDataURL(f);
 };
 
 let hostedCardUrl='';
@@ -975,7 +1064,7 @@ $('b-copy-gmail-auto').onclick=async()=>{
   const cta=esc($('m-cta').value.trim()||'ליצירת קשר');
   const html=`<table dir="rtl" cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tr><td style="padding-left:14px;vertical-align:middle"><a href="${hostedCardUrl}" target="_blank" title="${cta}" style="text-decoration:none;border:0"><img src="${hostedGifUrl}" alt="${nm}" width="180" style="display:block;border:0;max-width:180px;height:auto"></a></td><td style="border-right:3px solid ${st.acc};padding-right:12px;vertical-align:middle"><div style="font-size:15px;font-weight:700;color:#0f172a"><a href="${hostedCardUrl}" target="_blank" style="color:#0f172a;text-decoration:none">${nm}</a></div>${rl?`<div style="font-size:12px;color:#475569">${rl}</div>`:''}${meta?`<div style="font-size:12px;color:#334155;margin-top:4px">${meta}</div>`:''}<div style="font-size:11px;margin-top:5px"><a href="${hostedCardUrl}" target="_blank" style="color:${st.acc==='#d4af37'?'#9a7209':st.acc};text-decoration:none;font-weight:700">📞 ${cta} ↗</a></div></td></tr></table>`;
   const ok=await copyRichHtml(html);
-  toast(ok?'החתימה המונפשת הועתקה! הדבק ב-Gmail (Ctrl+V) — לחיצה על ה-GIF תפתח את הכרטיס המלא':'שגיאה בהעתקה',ok?'ok':'err');
+  toast(ok?(cardMediaMode==='logo'?'החתימה עם הלוגו הועתקה! הדבק ב-Gmail (Ctrl+V) — לחיצה על הלוגו תפתח את הכרטיס':'החתימה המונפשת הועתקה! הדבק ב-Gmail (Ctrl+V) — לחיצה על ה-GIF תפתח את הכרטיס המלא'):'שגיאה בהעתקה',ok?'ok':'err');
 };
 
 $('b-copy-card-link').onclick=async()=>{
@@ -1022,28 +1111,35 @@ async function generateCurrentGifBlob(){
 }
 
 $('b-cloud-card').onclick=async()=>{
-  if(!S.strokes.length)return;
+  const isLogo=cardMediaMode==='logo';
+  if(isLogo?!staticLogoB64:!S.strokes.length)return;
   if(!API_BASE&&!location.protocol.startsWith('http')){
-    toast('העלאה לענן פעילה כשהאפליקציה מתארחת ב-Render (כאן אפשר להוריד "כרטיס GIF")','err');
+    toast('העלאה לענן פעילה כשהאפליקציה מתארחת ב-Render (כאן אפשר להוריד כרטיס למחשב)','err');
     return;
   }
   stopAnim(true);
   const btn=$('b-cloud-card');
   btn.disabled=true;btn.textContent='⏳ מעלה לענן...';$('prog').classList.add('on');
   try{
-    const {blob}=await generateCurrentGifBlob();
-    if(blob.size>600*1024)throw new Error('הקובץ גדול מ-600KB — הקטן רוחב GIF או מספר פריימים');
-    const b64=await new Promise((res,rej)=>{
-      const fr=new FileReader();
-      fr.onload=()=>res(String(fr.result).split(',')[1]);
-      fr.onerror=rej;
-      fr.readAsDataURL(blob);
-    });
+    let b64='';
+    if(isLogo){
+      b64=staticLogoB64;
+      $('prog-bar').style.width='65%';
+    }else{
+      const {blob}=await generateCurrentGifBlob();
+      if(blob.size>600*1024)throw new Error('הקובץ גדול מ-600KB — הקטן רוחב GIF או מספר פריימים');
+      b64=await new Promise((res,rej)=>{
+        const fr=new FileReader();
+        fr.onload=()=>res(String(fr.result).split(',')[1]);
+        fr.onerror=rej;
+        fr.readAsDataURL(blob);
+      });
+    }
     const base=API_BASE||location.origin;
     const resp=await fetch(base+'/api/save-sig',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
-        gifBase64:b64,
+        imageBase64:b64,
         name:$('m-name').value.trim(),
         role:$('m-role').value.trim(),
         phone:$('m-phone').value.trim(),
@@ -1069,13 +1165,39 @@ $('b-cloud-card').onclick=async()=>{
   }catch(e){
     toast('שגיאה: '+(e.message||'אין חיבור לשרת ההעלאה'),'err');
   }finally{
-    btn.disabled=false;btn.textContent='🔐 צור קישור מאובטח לכרטיס';
+    btn.textContent='🔐 צור קישור מאובטח לכרטיס';
+    syncCardActionButtons();
     setTimeout(()=>$('prog').classList.remove('on'),500);
   }
 };
 
 // ייצוא כרטיס ביקור שלם כקובץ GIF מונפש אחד (עובד 100% אופליין בלי שרת!)
 $('b-card-gif').onclick=async()=>{
+  if(cardMediaMode==='logo'){
+    if(!staticLogoImg)return;
+    const cw=640,ch=200,sigBoxW=260,sigBoxH=156;
+    const oc=document.createElement('canvas');oc.width=cw;oc.height=ch;
+    const octx=oc.getContext('2d');
+    const nm=$('m-name').value.trim()||'ישראל ישראלי';
+    const rl=$('m-role').value.trim();
+    const meta=[$('m-phone').value.trim(),$('m-web').value.trim()].filter(Boolean).join(' • ');
+    const st=getCardStyle();
+    octx.fillStyle=st.bg;octx.fillRect(0,0,cw,ch);
+    octx.strokeStyle=st.bdr;octx.lineWidth=3;octx.strokeRect(2,2,cw-4,ch-4);
+    octx.fillStyle='#ffffff';
+    octx.beginPath();octx.roundRect?octx.roundRect(16,18,sigBoxW+12,ch-36,12):octx.rect(16,18,sigBoxW+12,ch-36);octx.fill();
+    octx.fillStyle=st.acc;octx.fillRect(306,28,4,ch-56);
+    octx.textAlign='right';octx.textBaseline='middle';
+    octx.fillStyle=st.txt;octx.font='bold 26px Arial,sans-serif';octx.fillText(nm,cw-28,64,290);
+    if(rl){octx.fillStyle=st.sub;octx.font='600 18px Arial,sans-serif';octx.fillText(rl,cw-28,102,290);}
+    if(meta){octx.fillStyle=st.acc;octx.font='16px Arial,sans-serif';octx.fillText(meta,cw-28,142,290);}
+    const sc=Math.min((sigBoxW-16)/staticLogoImg.width,(sigBoxH-16)/staticLogoImg.height,1);
+    const dw=staticLogoImg.width*sc,dh=staticLogoImg.height*sc;
+    octx.drawImage(staticLogoImg,22+(sigBoxW-dw)/2,22+(sigBoxH-dh)/2,dw,dh);
+    const a=document.createElement('a');a.href=oc.toDataURL('image/png');a.download='business-card.png';a.click();
+    toast('כרטיס הביקור עם הלוגו ירד כקובץ PNG!','ok');
+    return;
+  }
   if(!S.strokes.length)return;
   stopAnim(true);
   const btn=$('b-card-gif');
@@ -1149,7 +1271,8 @@ function render(){
   const hl=S.mgrHov>-1?S.mgrHov:(S.tool==='eraser'?S.hov:-1);
   drawFrame(ctx,proc,S.scrub,0,0,hl,S.scrub<1&&S.pen3d);
   const has=S.strokes.length>0;
-  ['b-play','b-clear','b-gif','b-svg-anim','b-svg','b-png','b-save-file','b-copy','b-ai','b-center','b-cloud-card','b-card-gif'].forEach(id=>$(id).disabled=!has);
+  ['b-play','b-clear','b-gif','b-svg-anim','b-svg','b-png','b-save-file','b-copy','b-ai','b-center'].forEach(id=>$(id).disabled=!has);
+  syncCardActionButtons();
   $('anim-scrub').disabled=!has;
   $('b-undo').disabled=!S.undo.length||S.anim;$('b-redo').disabled=!S.redo.length||S.anim;
   $('stats').textContent=has?`${S.strokes.length} קווים • ${S.tool==='eraser'?'מצב מחק (לחץ על קו למחיקה)':'מצב ציור'}`:'חתום כאן עם העכבר/סטיילוס או העלה סריקה לנייר העתקה';
