@@ -1,0 +1,12 @@
+{
+  "name": "signature-studio-pro-3d",
+  "version": "3.0.0",
+  "description": "Animated 3D Signature Studio with GitHub-backed permanent GIF hosting on Render",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
