@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סטודיו חתימה מונפשת PRO 3D v3</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--sub:#f8fafc;--bdr:#e2e8f0;--txt:#0f172a;--mut:#475569;--pri:#4f46e5;--pri2:#4338ca;--ok:#059669;--warn:#d97706;--err:#dc2626;--r:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.45;padding-bottom:44px}
+header{background:#0f172a;color:#fff;padding:12px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:1.12rem;display:flex;align-items:center;gap:8px}
+.tag{background:var(--pri);font-size:.7rem;padding:2px 8px;border-radius:99px;font-weight:700}
+.tag.v3{background:var(--ok)}
+.wrap{max-width:1280px;margin:16px auto;padding:0 12px;display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:960px){.wrap{grid-template-columns:1.55fr 1fr;align-items:start}}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);box-shadow:0 1px 4px rgba(15,23,42,.06);overflow:hidden}
+.ch{padding:10px 14px;background:var(--sub);border-bottom:1px solid var(--bdr);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:.88rem}
+.cb{padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.grid4{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+@media(min-width:520px){.grid4{grid-template-columns:repeat(4,1fr)}}
+.grid5{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+@media(min-width:520px){.grid5{grid-template-columns:repeat(5,1fr)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;font:600 .8rem inherit;padding:7px 11px;border-radius:8px;border:1px solid var(--bdr);background:#fff;color:var(--txt);cursor:pointer;min-height:34px;transition:.14s;white-space:nowrap}
+.btn:hover:not(:disabled){background:#f1f5f9}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.pri:hover:not(:disabled){background:var(--pri2)}
+.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+.btn.ok:hover:not(:disabled){background:#047857}
+.btn.err{background:#fef2f2;color:var(--err);border-color:#fecaca}
+.btn.act{background:#eef2ff;color:var(--pri);border-color:var(--pri)}
+.btn.full{width:100%;padding:10px;font-size:.86rem}
+.btn.sm{min-height:26px;padding:3px 8px;font-size:.74rem}
+
+.trace-top-bar{display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:8px 14px;background:#eef2ff;border-bottom:1px solid #c7d2fe;color:#1e1b4b;font-size:.8rem;font-weight:600}
+.trace-top-bar.on{display:flex}
+.trace-top-bar input[type=range]{width:130px;accent-color:var(--pri)}
+
+.stage-wrap{perspective:1000px;background:#e2e8f0;padding:0;transition:padding .25s}
+.stage-wrap.paper3d{padding:18px;background:radial-gradient(circle at 50% 30%,#e2e8f0,#cbd5e1)}
+.stage{position:relative;width:100%;aspect-ratio:900/360;min-height:210px;touch-action:none;cursor:crosshair;overflow:hidden;background:#fff;transition:transform .3s,box-shadow .3s,border-radius .3s}
+.stage-wrap.paper3d .stage{transform:rotateX(10deg) rotateY(-2deg);box-shadow:0 18px 34px rgba(15,23,42,.22),0 2px 6px rgba(15,23,42,.12);border-radius:6px;border:1px solid #cbd5e1}
+.stage.trans{background-image:linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%);background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0}
+.stage.erase{cursor:pointer}
+.guide{position:absolute;left:5%;right:5%;bottom:25%;border-bottom:1.5px dashed rgba(148,163,184,.5);pointer-events:none;z-index:2}
+#trace-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:1;display:none}
+#canvas{position:relative;z-index:3;width:100%;height:100%;display:block}
+
+/* ציר זמן (Scrubber) */
+.scrub-bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#f8fafc;border-top:1px solid var(--bdr);font-size:.76rem;font-weight:600;color:var(--mut)}
+.scrub-bar input[type=range]{flex:1;accent-color:var(--pri)}
+
+/* מנהל סדר קווים */
+.stroke-list{display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow-y:auto;padding-top:4px}
+.stroke-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;background:#f8fafc;border:1px solid var(--bdr);border-radius:8px;font-size:.74rem;font-weight:600;transition:.12s}
+.stroke-chip:hover,.stroke-chip.hl{border-color:var(--pri);background:#eef2ff;color:var(--pri)}
+.stroke-chip button{border:none;background:transparent;cursor:pointer;font-size:.74rem;padding:1px 3px;border-radius:4px;color:var(--mut)}
+.stroke-chip button:hover{background:#e2e8f0;color:var(--txt)}
+
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #94a3b8;cursor:pointer}
+.sw.act{box-shadow:0 0 0 2px var(--pri)}
+.ctrl{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600}
+.ctrl-top{display:flex;justify-content:space-between;align-items:center}
+.pill{background:#eef2ff;color:var(--pri);padding:1px 7px;border-radius:99px;font-size:.72rem;direction:ltr}
+.pill.ok{background:#ecfdf5;color:var(--ok)}
+.pill.warn{background:#fffbeb;color:var(--warn)}
+input[type=range]{width:100%;accent-color:var(--pri);cursor:pointer}
+select,input[type=text],input[type=password],textarea{width:100%;padding:7px 10px;border:1px solid var(--bdr);border-radius:8px;font:inherit;font-size:.82rem;background:#fff}
+.preset{padding:7px 6px;border-radius:8px;border:1.5px solid var(--bdr);background:#fff;font:600 .74rem inherit;cursor:pointer;text-align:center;transition:.12s}
+.preset:hover{border-color:#a5b4fc}
+.preset.act{border-color:var(--pri);background:#eef2ff;color:var(--pri)}
+details summary{cursor:pointer;font-weight:700;font-size:.84rem;color:var(--pri);list-style:none;display:flex;align-items:center;justify-content:space-between;padding:2px 0}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.65);display:none;align-items:center;justify-content:center;padding:14px;z-index:100}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:var(--r);max-width:640px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.scan-box{position:relative;height:250px;background:#f8fafc;border:1px solid var(--bdr);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none}
+#scan-cv{max-width:100%;max-height:100%;cursor:crosshair;touch-action:none}
+.prog{display:none;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.prog.on{display:block}
+.prog>div{height:100%;width:0%;background:linear-gradient(90deg,var(--pri),var(--ok));transition:width .1s}
+#gif-prev-box{display:none;flex-direction:column;gap:6px;padding:10px;background:#f8fafc;border:1px solid var(--bdr);border-radius:8px;align-items:center}
+#gif-prev-box.on{display:flex}
+#gif-prev{max-width:100%;max-height:150px;border-radius:6px;border:1px solid #cbd5e1;background:#fff}
+
+/* תצוגת חתימת מייל */
+.mail-prev{border:1px solid var(--bdr);border-radius:10px;padding:14px;background:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.mail-prev-img{max-width:180px;max-height:76px;object-fit:contain;display:block}
+.mail-prev-info{border-right:3px solid var(--pri);padding-right:12px;font-size:.82rem;line-height:1.5}
+.mail-prev-name{font-weight:800;font-size:.94rem;color:#0f172a}
+.mail-prev-role{color:#475569;font-size:.78rem}
+.mail-prev-meta{color:#334155;font-size:.76rem;margin-top:4px}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(70px);background:#0f172a;color:#fff;padding:9px 18px;border-radius:99px;font-size:.82rem;font-weight:600;opacity:0;transition:.2s;pointer-events:none;z-index:200}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.ok{background:var(--ok)}
+#toast.err{background:var(--err)}
+.chk-row{display:flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;cursor:pointer;padding:6px 10px;background:#f8fafc;border:1px solid var(--bdr);border-radius:8px}
+.hint-kbd{font-size:.7rem;padding:1px 5px;border-radius:4px;background:#e2e8f0;color:#334155;font-family:monospace}
+
+/* סיור הדרכה אינטראקטיבי */
+.tour-btn-hdr{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.24);padding:5px 12px;border-radius:99px;font:600 .78rem inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.15s}
+.tour-btn-hdr:hover{background:rgba(255,255,255,.22)}
+#tour-bg{position:fixed;inset:0;background:rgba(15,23,42,.58);z-index:250;display:none;transition:opacity .2s}
+#tour-bg.on{display:block}
+#tour-spot{position:fixed;z-index:255;border-radius:10px;border:2.5px solid #818cf8;box-shadow:0 0 0 9999px rgba(15,23,42,.58),0 0 24px rgba(79,70,229,.45);pointer-events:none;display:none;transition:top .22s ease,left .22s ease,width .22s ease,height .22s ease}
+#tour-spot.on{display:block}
+#tour-pop{position:fixed;z-index:260;width:min(360px,calc(100vw - 24px));background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 18px 40px rgba(15,23,42,.28);padding:16px;display:none;flex-direction:column;gap:10px;color:var(--txt)}
+#tour-pop.on{display:flex}
+.tour-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tour-step-pill{background:#eef2ff;color:var(--pri);font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:99px}
+.tour-title{font-size:.98rem;font-weight:800;color:#0f172a}
+.tour-desc{font-size:.83rem;color:#334155;line-height:1.55}
+.tour-prog{height:5px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.tour-prog>div{height:100%;background:linear-gradient(90deg,var(--pri),var(--ok));transition:width .2s}
+.tour-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>✍️ סטודיו חתימה מונפשת <span class="tag">PRO 3D</span> <span class="tag v3">v3</span></h1>
+  <div class="row" style="gap:10px">
+    <div style="font-size:.76rem;color:#cbd5e1">עט 3D • בקרת לופ ומשקל GIF • SVG מונפש • סדר קווים • תצוגת מייל</div>
+    <button id="b-tour" class="tour-btn-hdr" title="פתח מדריך אינטראקטיבי על כל הכפתורים">❓ הדרכה</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- עמודה ראשית: לוח + ציר זמן + סדר קווים + 10 סגנונות + חתימת מייל -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <section class="card">
+      <div class="ch">
+        <div id="tour-tools" class="row">
+          <button id="t-pen" class="btn act">✏️ ציור</button>
+          <button id="t-erase" class="btn">🧹 מחק קו</button>
+          <button id="b-center" class="btn" title="מרכז והתאם את החתימה ללוח" disabled>🎯 מרכז</button>
+          <button id="b-undo" class="btn" title="בטל (Ctrl+Z)" disabled>↩️</button>
+          <button id="b-redo" class="btn" title="בצע שוב (Ctrl+Y)" disabled>↪️</button>
+          <button id="b-clear" class="btn err" disabled>🗑️ נקה</button>
+        </div>
+        <div id="tour-scan-play" class="row">
+          <label class="btn pri" for="f-scan" style="cursor:pointer">📷 העלה סריקה</label>
+          <input type="file" id="f-scan" accept="image/*" style="display:none">
+          <button id="b-play" class="btn ok" disabled>▶️ הפעל הנפשה</button>
+        </div>
+      </div>
+
+      <div id="tour-colors" class="ch" style="background:#fff;font-weight:600;font-size:.78rem">
+        <div class="row">
+          <span>דיו:</span>
+          <button class="sw act" data-ink="#0f172a" style="background:#0f172a" title="שחור דיו"></button>
+          <button class="sw" data-ink="#1d4ed8" style="background:#1d4ed8" title="כחול רויאל"></button>
+          <button class="sw" data-ink="#1e3a8a" style="background:#1e3a8a" title="כחול כהה"></button>
+          <button class="sw" data-ink="#78350f" style="background:#78350f" title="חום קלאסי"></button>
+          <button class="sw" data-ink="#ffffff" style="background:#ffffff" title="לבן"></button>
+          <input type="color" id="ink-pick" value="#0f172a" style="width:24px;height:24px;border:none;cursor:pointer">
+        </div>
+        <div class="row">
+          <span>רקע:</span>
+          <button class="btn sm act" data-bg="transparent">שקוף</button>
+          <button class="btn sm" data-bg="#ffffff">לבן</button>
+          <button class="btn sm" data-bg="#faf6ee">קרם</button>
+          <button class="btn sm" data-bg="#0f172a">כהה</button>
+          <input type="color" id="bg-pick" value="#f0fdf4" style="width:24px;height:24px;border:none;cursor:pointer">
+        </div>
+      </div>
+
+      <!-- סרגל נייר העתקה -->
+      <div id="trace-bar" class="trace-top-bar">
+        <div class="row">
+          <span>📝 נייר העתקה — שקיפות:</span>
+          <input type="range" id="trace-op" min="10" max="85" value="35">
+          <span id="trace-op-v" class="pill">35%</span>
+        </div>
+        <div class="row">
+          <button id="trace-vis" class="btn sm">👁️ הסתר/הצג</button>
+          <button id="trace-del" class="btn sm err">✕ הסר שקף</button>
+        </div>
+      </div>
+
+      <div id="stage-wrap" class="stage-wrap">
+        <div id="stage" class="stage trans">
+          <div class="guide"></div>
+          <img id="trace-img" alt="נייר העתקה">
+          <canvas id="canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- ציר זמן אינטראקטיבי לבדיקת פריימים -->
+      <div id="tour-scrub" class="scrub-bar">
+        <span>🎞️ ציר זמן:</span>
+        <input type="range" id="anim-scrub" min="0" max="100" value="100" disabled>
+        <span id="scrub-val" class="pill">100%</span>
+        <span class="hint-kbd" title="קיצור מקלדת להפעלה ועצירה">Space</span>
+      </div>
+
+      <div class="ch" style="border-top:1px solid var(--bdr);border-bottom:none;font-size:.76rem;color:var(--mut);font-weight:500">
+        <span id="stats">חתום כאן עם העכבר/סטיילוס או העלה סריקה לנייר העתקה</span>
+        <span id="preset-lbl">סגנון: עידון טבעי</span>
+      </div>
+    </section>
+
+    <!-- מנהל סדר וכיוון קווים -->
+    <section class="card" id="stroke-mgr-card" style="display:none">
+      <div class="ch">
+        <span>🔢 סדר וכיוון קווים בהנפשה (ריחוף מדגיש קו)</span>
+        <button id="b-rev-all" class="btn sm" title="הפוך את סדר כל הקווים">⇅ הפוך סדר הכל</button>
+      </div>
+      <div class="cb" style="padding:10px 14px">
+        <div id="stroke-list" class="stroke-list"></div>
+      </div>
+    </section>
+
+    <section id="tour-presets" class="card">
+      <div class="ch">🎨 10 סגנונות קליגרפיים מוכנים</div>
+      <div class="cb"><div id="presets" class="grid5"></div></div>
+    </section>
+
+    <!-- בונה כרטיס ביקור וחתימת מייל -->
+    <section id="tour-mail" class="card">
+      <div class="ch">
+        <span>📧 כרטיס ביקור אוטומטי וחתימת מייל (Gmail / Outlook)</span>
+        <span id="cloud-badge" class="pill" style="display:none"></span>
+      </div>
+      <div class="cb">
+        <div class="grid4">
+          <input type="text" id="m-name" placeholder="שם מלא" value="ישראל ישראלי">
+          <input type="text" id="m-role" placeholder="תפקיד / חברה" value="מנהל פרויקטים">
+          <input type="text" id="m-phone" placeholder="טלפון" value="050-0000000">
+          <input type="text" id="m-web" placeholder="אתר / מייל" value="example.co.il">
+        </div>
+        <div id="mail-prev" class="mail-prev">
+          <img id="mail-sig-img" class="mail-prev-img" alt="חתימה במייל" style="display:none">
+          <div id="mail-sig-empty" style="font-size:.76rem;color:var(--mut);padding:10px 14px;border:1px dashed #cbd5e1;border-radius:8px">חתום בלוח כדי לראות את כרטיס הביקור</div>
+          <div class="mail-prev-info">
+            <div id="mp-name" class="mail-prev-name">ישראל ישראלי</div>
+            <div id="mp-role" class="mail-prev-role">מנהל פרויקטים</div>
+            <div id="mp-meta" class="mail-prev-meta">050-0000000 • example.co.il</div>
+          </div>
+        </div>
+        <div class="grid3">
+          <button id="b-cloud-card" class="btn ok" disabled title="מעלה את ה-GIF לשרת ומחזיר קישור קבוע להטמעה במייל">☁️ צור קישור אוטומטי</button>
+          <button id="b-copy-rich" class="btn pri" disabled title="העתקה מעוצבת להדבקה ישירה ב-Ctrl+V לתוך Gmail">📋 העתק ל-Gmail</button>
+          <button id="b-card-gif" class="btn" disabled title="מוריד את כל כרטיס הביקור כקובץ GIF מונפש אחד">🪪 הורד כרטיס GIF</button>
+        </div>
+        <div id="cloud-url-row" class="row" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;padding:8px 10px;border-radius:8px;justify-content:space-between">
+          <input type="text" id="cloud-url-in" readonly style="flex:1;direction:ltr;font-size:.76rem;background:#fff">
+          <button id="b-copy-mail" class="btn sm pri" disabled>📋 העתק HTML</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- עמודת פקדים: הנפשה + עיצוב + ייצוא + פרויקט -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <section id="tour-anim" class="card">
+      <div class="ch">🎬 סגנון הנפשה, עט 3D ודף 3D</div>
+      <div class="cb">
+        <div class="grid2">
+          <label class="chk-row">
+            <input type="checkbox" id="c-pen3d" checked> 🖊️ עט 3D חותם
+          </label>
+          <label class="chk-row">
+            <input type="checkbox" id="c-paper3d"> 📄 דף/קלף 3D (גם בייצוא)
+          </label>
+        </div>
+        <div id="pen-type-wrap" class="ctrl">
+          <label for="s-pentype">סוג עט תלת-ממדי:</label>
+          <select id="s-pentype">
+            <option value="fountain" selected>🖋️ עט נובע יוקרתי (שחור וזהב)</option>
+            <option value="ballpoint">🖊️ עט כדורי משרדי (כחול וכסף)</option>
+            <option value="marker">🖍️ טוש קליגרפי / מרקר</option>
+            <option value="quill">🪶 נוצה קלאסית (קנה זהב)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="anim-mode">אופן ההנפשה:</label>
+          <select id="anim-mode">
+            <option value="seq">כתיבה רגילה (קו אחר קו)</option>
+            <option value="parallel">כל הקווים במקביל</option>
+            <option value="multi">התחלה מכמה נקודות במקביל</option>
+            <option value="bidir">צמיחה דו-כיוונית מנקודות</option>
+            <option value="ends">משני הקצוות למרכז</option>
+          </select>
+        </div>
+        <div id="pts-wrap" class="ctrl" style="display:none">
+          <div class="ctrl-top"><span>מספר נקודות התחלה:</span><span id="pts-val" class="pill">3 נקודות</span></div>
+          <div class="row" id="pts-btns">
+            <button class="btn sm" data-pts="2">2</button>
+            <button class="btn sm act" data-pts="3">3</button>
+            <button class="btn sm" data-pts="4">4</button>
+            <button class="btn sm" data-pts="6">6</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><label for="s-speed">מהירות הנפשה</label><span id="v-speed" class="pill">1.3x</span></div>
+          <input type="range" id="s-speed" min="0.4" max="3" step="0.1" value="1.3">
+        </div>
+      </div>
+    </section>
+
+    <section id="tour-style" class="card">
+      <div class="ch">🎛️ עיצוב קו והחלקה</div>
+      <div class="cb">
+        <div class="ctrl">
+          <label for="s-prof">פרופיל התעבות/התדקקות:</label>
+          <select id="s-prof">
+            <option value="uniform">אחיד (קבוע)</option>
+            <option value="speed" selected>מתדקק במהירות (עט טבעי)</option>
+            <option value="curve">מתעבה בקשתות וירידות (קליגרפי)</option>
+            <option value="taper">הצרה הדרגתית (מברשת)</option>
+            <option value="pressure">לחץ עט אמיתי (סטיילוס / טאבלט)</option>
+          </select>
+        </div>
+        <div class="grid2">
+          <div class="ctrl"><div class="ctrl-top"><span>החלקה ועיגול</span><span id="v-smooth" class="pill">30%</span></div><input type="range" id="s-smooth" min="0" max="100" step="5" value="30"></div>
+          <div class="ctrl"><div class="ctrl-top"><span>עובי קו</span><span id="v-width" class="pill">3.4px</span></div><input type="range" id="s-width" min="1.2" max="8" step="0.2" value="3.4"></div>
+        </div>
+        <div class="ctrl"><div class="ctrl-top"><span>הטיה (Slant)</span><span id="v-slant" class="pill">0°</span></div><input type="range" id="s-slant" min="-20" max="20" step="1" value="0"></div>
+      </div>
+    </section>
+
+    <section id="tour-export" class="card">
+      <div class="ch">💾 ייצוא למייל (GIF, SVG מונפש, PNG) ופרויקט</div>
+      <div class="cb">
+        <!-- הגדרות GIF מותאמות למייל -->
+        <div class="grid2">
+          <div class="ctrl">
+            <label for="s-loop">חזרות GIF (Loop):</label>
+            <select id="s-loop">
+              <option value="1">פעם אחת ועצירה (מומלץ למייל)</option>
+              <option value="2">פעמיים ועצירה</option>
+              <option value="3">3 פעמים ועצירה</option>
+              <option value="0" selected>לופ אינסופי</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label for="s-gifw">רוחב GIF למייל:</label>
+            <select id="s-gifw">
+              <option value="260">260px (קומפקטי ומהיר)</option>
+              <option value="360" selected>360px (מאוזן למייל)</option>
+              <option value="540">540px (איכות גבוהה)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="ctrl">
+            <div class="ctrl-top"><label for="s-pause">השהיה בסיום</label><span id="v-pause" class="pill">2.0s</span></div>
+            <input type="range" id="s-pause" min="0.5" max="5" step="0.5" value="2">
+          </div>
+          <div class="ctrl">
+            <div class="ctrl-top"><label for="s-frames">מספר פריימים</label><span id="v-frames" class="pill">28</span></div>
+            <input type="range" id="s-frames" min="16" max="44" step="4" value="28">
+          </div>
+        </div>
+
+        <button id="b-gif" class="btn ok full" disabled>⬇️ הורד GIF מונפש למייל</button>
+        <div id="prog" class="prog"><div id="prog-bar"></div></div>
+        <div id="gif-prev-box">
+          <div class="row" style="justify-content:space-between;width:100%">
+            <span style="font-size:.76rem;color:var(--ok);font-weight:700">✅ תצוגה מקדימה של ה-GIF:</span>
+            <span id="gif-size-pill" class="pill ok">0 KB</span>
+          </div>
+          <img id="gif-prev" alt="תצוגה מקדימה GIF">
+        </div>
+
+        <div class="grid2">
+          <button id="b-svg-anim" class="btn pri" disabled>✨ SVG מונפש (חד וקל)</button>
+          <button id="b-svg" class="btn" disabled>📐 SVG סטטי וקטורי</button>
+        </div>
+        <div class="grid2">
+          <button id="b-png" class="btn" disabled>🖼️ PNG שקוף/3D</button>
+          <button id="b-save-file" class="btn" disabled>💾 שמור פרויקט JSON</button>
+        </div>
+        <label class="btn full" for="f-proj" style="cursor:pointer">📂 טען קובץ פרויקט (JSON) להמשך עבודה</label>
+        <input type="file" id="f-proj" accept=".json,application/json" style="display:none">
+
+        <details style="border-top:1px solid var(--bdr);padding-top:10px">
+          <summary><span>✨ תיקון אוטומטי עם Gemini AI ו-JSON טקסט</span><span>▾</span></summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <div class="grid2">
+              <input type="password" id="ai-key" placeholder="מפתח Gemini API (נשמר בדפדפן)">
+              <select id="ai-model" title="בחירת מודל Gemini">
+                <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (מומלץ)</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              </select>
+            </div>
+            <input type="text" id="ai-msg" placeholder="הוראה: למשל עגל את הכתב ויישר בעדינות">
+            <button id="b-ai" class="btn pri full" disabled>🚀 שלח לג'מיני ותקן אוטומטית</button>
+            <div class="grid2">
+              <button id="b-copy" class="btn" disabled>📋 העתק JSON</button>
+              <button id="b-load-tog" class="btn">📥 הדבק JSON</button>
+            </div>
+            <div id="json-box" style="display:none;flex-direction:column;gap:6px">
+              <textarea id="json-in" rows="3" style="direction:ltr;font-family:monospace" placeholder='{"v":3,"strokes":...}'></textarea>
+              <button id="b-load-go" class="btn pri">טען ללוח</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- מודאל סריקה עם חיתוך אוטומטי חכם + חיתוך ידני + בחירת כיוון כתיבה -->
+<div id="scan-modal" class="modal">
+  <div class="mbox">
+    <div class="ch"><span>📷 עיבוד סריקת חתימה (חיתוך חכם + ידני)</span><button id="m-close" class="btn sm">✕</button></div>
+    <div class="cb">
+      <div class="scan-box"><canvas id="scan-cv"></canvas></div>
+      <div style="font-size:.76rem;color:var(--mut);text-align:center">💡 <b>חיתוך ידני:</b> גרור מסגרת עם העכבר ישירות על התמונה כדי לסמן בדיוק את אזור החתימה</div>
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <button id="m-rot-l" class="btn sm">↺ סובב 90°</button>
+          <button id="m-rot-r" class="btn sm">↻ סובב 90°</button>
+          <button id="m-reset-crop" class="btn sm" style="display:none">🔄 אפס חיתוך ידני</button>
+        </div>
+        <label class="row" style="font-size:.8rem;font-weight:600;cursor:pointer">
+          <input type="checkbox" id="m-crop" checked> ✂️ חיתוך אוטומטי (מסנן אבק)
+        </label>
+      </div>
+      <div class="grid3">
+        <div class="ctrl">
+          <div class="ctrl-top"><span>סף זיהוי דיו</span><span id="m-th-v" class="pill">165</span></div>
+          <input type="range" id="m-th" min="50" max="245" step="5" value="165">
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-top"><span>סינון אבק</span><span id="m-dust-v" class="pill">20px</span></div>
+          <input type="range" id="m-dust" min="4" max="80" step="2" value="20">
+        </div>
+        <div class="ctrl">
+          <label for="m-dir">כיוון כתיבה:</label>
+          <select id="m-dir">
+            <option value="rtl" selected>עברית (ימין לשמאל)</option>
+            <option value="ltr">אנגלית (שמאל לימין)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <button id="m-trace" class="btn pri">📝 טען כנייר העתקה (Tracing)</button>
+        <button id="m-vec" class="btn ok">✨ המר אוטומטית לקווים</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- סיור הדרכה אינטראקטיבי -->
+<div id="tour-bg"></div>
+<div id="tour-spot"></div>
+<div id="tour-pop" role="dialog" aria-modal="true" aria-label="מדריך שימוש בסטודיו">
+  <div class="tour-top">
+    <span id="tour-step-pill" class="tour-step-pill">שלב 1 מתוך 11</span>
+    <button id="tour-skip-x" class="btn sm" style="border:none;color:var(--mut)" title="סגור ודלג (Esc)">✕ דלג</button>
+  </div>
+  <div class="tour-prog"><div id="tour-prog-bar" style="width:9%"></div></div>
+  <div id="tour-title" class="tour-title"></div>
+  <div id="tour-desc" class="tour-desc"></div>
+  <div class="tour-actions">
+    <button id="tour-prev" class="btn sm">→ הקודם</button>
+    <div class="row" style="gap:6px">
+      <button id="tour-skip" class="btn sm">דלג</button>
+      <button id="tour-next" class="btn sm pri">הבא ←</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(()=>{
+'use strict';
+const W=900,H=360,LS_AUTO='sig_pro_autosave_v3',LS_LEGACY='sig_pro_autosave_v2';
+const PRESETS=[
+  {id:'p1',n:'מקורי עדין',sm:10,w:3.0,sl:0,pr:'uniform'},
+  {id:'p2',n:'עידון טבעי',sm:30,w:3.4,sl:0,pr:'speed'},
+  {id:'p3',n:'מעוגל זורם',sm:65,w:3.4,sl:0,pr:'speed'},
+  {id:'p4',n:'עט נובע',sm:40,w:3.8,sl:0,pr:'curve'},
+  {id:'p5',n:'קליגרפי חד',sm:45,w:4.4,sl:-4,pr:'curve'},
+  {id:'p6',n:'נטוי אלגנטי',sm:45,w:3.2,sl:-12,pr:'curve'},
+  {id:'p7',n:'עבה מודגש',sm:35,w:5.2,sl:-5,pr:'speed'},
+  {id:'p8',n:'דק מינימלי',sm:35,w:1.8,sl:0,pr:'uniform'},
+  {id:'p9',n:'מתעבה בהדרגה',sm:45,w:4.2,sl:0,pr:'taper'},
+  {id:'p10',n:'מתדקק בסיום',sm:55,w:3.6,sl:-8,pr:'taper'}
+];
+
+const S={
+  strokes:[],undo:[],redo:[],tool:'pen',draw:false,cur:null,t0:0,lastT:0,hov:-1,mgrHov:-1,
+  anim:false,raf:0,scrub:1,preset:'p2',sm:30,w:3.4,sl:0,pr:'speed',ink:'#0f172a',bg:'transparent',
+  mode:'seq',pts:3,speed:1.3,pen3d:true,penType:'fountain',paper3d:false,
+  gifLoop:0,gifPause:2,gifW:360,gifFrames:28,
+  traceUrl:'',traceVis:true
+};
+
+let procCache=null,procDirty=true;
+const invalidateProc=()=>{procDirty=true;};
+
+const $=id=>document.getElementById(id);
+const cv=$('canvas'),ctx=cv.getContext('2d'),stage=$('stage'),traceImg=$('trace-img');
+const dpr=Math.min(devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+
+// אם ה-HTML מתארח ב-GitHub Pages והשרת ב-Render, הזן כאן את כתובת ה-Render שלך (למשל 'https://my-app.onrender.com')
+const API_BASE='';
+let toastT,lastGifUrl='',lastGifBlob=null,hostedGifUrl='',mailPrevTimer=0;
+const toast=(m,t='')=>{const el=$('toast');el.textContent=m;el.className='on '+t;clearTimeout(toastT);toastT=setTimeout(()=>el.className='',3200);};
+const clone=a=>a.map(s=>s.map(p=>({...p})));
+const pushUndo=()=>{S.undo.push(clone(S.strokes));if(S.undo.length>40)S.undo.shift();S.redo=[];};
+const recalcT=()=>{
+  let maxT=0;
+  for(const s of S.strokes)for(const p of s)if(p.t>maxT)maxT=p.t;
+  S.lastT=maxT;
+  invalidateProc();
+};
+
+const copyText=async(txt)=>{
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(txt);
+      return true;
+    }
+  }catch{}
+  try{
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    const ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }catch{return false;}
+};
+
+// --- ציור 4 סוגי עט תלת-ממד ריאליסטיים ---
+function drawPen3D(c,x,y,lift=0,tilt=0){
+  c.save();
+  c.save();
+  c.translate(x+4+lift*10,y+4+lift*8);
+  c.rotate(-0.55+tilt*0.1);
+  const shGrad=c.createLinearGradient(0,0,98,0);
+  shGrad.addColorStop(0,'rgba(15,23,42,0.28)');
+  shGrad.addColorStop(0.6,'rgba(15,23,42,0.12)');
+  shGrad.addColorStop(1,'rgba(15,23,42,0)');
+  c.fillStyle=shGrad;
+  c.beginPath();c.moveTo(0,0);c.lineTo(105,-8);c.lineTo(105,8);c.closePath();c.fill();
+  c.restore();
+
+  c.translate(x+lift*6,y-lift*12);
+  c.rotate(-0.82+tilt*0.14);
+
+  if(S.penType==='ballpoint'){
+    c.fillStyle='#1e293b';c.beginPath();c.arc(1,0,1.6,0,Math.PI*2);c.fill();
+    const tipG=c.createLinearGradient(0,-5,22,5);
+    tipG.addColorStop(0,'#f8fafc');tipG.addColorStop(0.5,'#94a3b8');tipG.addColorStop(1,'#475569');
+    c.fillStyle=tipG;
+    c.beginPath();c.moveTo(1,0);c.lineTo(22,-5);c.lineTo(22,5);c.closePath();c.fill();
+    c.fillStyle='#1e3a8a';c.fillRect(22,-5.5,24,11);
+    c.fillStyle='#e2e8f0';c.fillRect(46,-5.8,4,11.6);
+    const bG=c.createLinearGradient(0,-6,0,6);
+    bG.addColorStop(0,'#60a5fa');bG.addColorStop(0.35,'#2563eb');bG.addColorStop(0.6,'#1d4ed8');bG.addColorStop(1,'#1e3a8a');
+    c.fillStyle=bG;
+    c.beginPath();c.moveTo(50,-5.5);c.lineTo(116,-5.5);c.lineTo(116,5.5);c.lineTo(50,5.5);c.closePath();c.fill();
+    c.fillStyle=tipG;c.fillRect(116,-3.5,9,7);
+    c.fillRect(76,-7.5,36,2.2);
+  }else if(S.penType==='marker'){
+    c.fillStyle=S.ink;
+    c.beginPath();c.moveTo(0,-2);c.lineTo(12,-5);c.lineTo(12,5);c.lineTo(0,3);c.closePath();c.fill();
+    const coneG=c.createLinearGradient(0,-8,0,8);
+    coneG.addColorStop(0,'#cbd5e1');coneG.addColorStop(0.5,'#64748b');coneG.addColorStop(1,'#334155');
+    c.fillStyle=coneG;
+    c.beginPath();c.moveTo(12,-5);c.lineTo(26,-8);c.lineTo(26,8);c.lineTo(12,5);c.closePath();c.fill();
+    const mG=c.createLinearGradient(0,-9,0,9);
+    mG.addColorStop(0,'#f8fafc');mG.addColorStop(0.3,'#e2e8f0');mG.addColorStop(0.7,'#cbd5e1');mG.addColorStop(1,'#94a3b8');
+    c.fillStyle=mG;
+    c.beginPath();c.roundRect?c.roundRect(26,-8.5,86,17,4):c.rect(26,-8.5,86,17);c.fill();
+    c.fillStyle=S.ink;c.fillRect(42,-8.5,14,17);
+    c.fillStyle='#1e293b';c.fillRect(104,-8.5,10,17);
+  }else if(S.penType==='quill'){
+    const gG=c.createLinearGradient(0,-5,24,5);
+    gG.addColorStop(0,'#fef08a');gG.addColorStop(0.5,'#ca8a04');gG.addColorStop(1,'#713f12');
+    c.fillStyle=gG;
+    c.beginPath();c.moveTo(0,0);c.lineTo(22,-4);c.lineTo(22,4);c.closePath();c.fill();
+    c.strokeStyle='#e2e8f0';c.lineWidth=2.4;
+    c.beginPath();c.moveTo(20,0);c.quadraticCurveTo(68,-6,125,-2);c.stroke();
+    const fG=c.createLinearGradient(25,-22,120,16);
+    fG.addColorStop(0,'#ffffff');fG.addColorStop(0.6,'#f1f5f9');fG.addColorStop(1,'#cbd5e1');
+    c.fillStyle=fG;c.strokeStyle='#94a3b8';c.lineWidth=0.7;
+    c.beginPath();
+    c.moveTo(26,-2);
+    c.quadraticCurveTo(60,-24,124,-4);
+    c.quadraticCurveTo(95,12,28,3);
+    c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(148,163,184,0.45)';c.lineWidth=0.8;
+    for(let k=38;k<112;k+=12){
+      c.beginPath();c.moveTo(k,-3);c.lineTo(k+8,-13);c.stroke();
+      c.beginPath();c.moveTo(k,0);c.lineTo(k+6,7);c.stroke();
+    }
+  }else{
+    const nibGrad=c.createLinearGradient(0,-6,26,6);
+    nibGrad.addColorStop(0,'#fef08a');nibGrad.addColorStop(0.45,'#eab308');nibGrad.addColorStop(1,'#854d0e');
+    c.fillStyle=nibGrad;
+    c.beginPath();c.moveTo(0,0);c.lineTo(18,-5.5);c.lineTo(25,-4);c.lineTo(25,4);c.lineTo(18,5.5);c.closePath();c.fill();
+    c.strokeStyle='#422006';c.lineWidth=0.9;c.beginPath();c.moveTo(1,0);c.lineTo(14,0);c.stroke();
+    c.fillStyle='#422006';c.beginPath();c.arc(14,0,1.4,0,Math.PI*2);c.fill();
+    const ringGrad=c.createLinearGradient(0,-7,0,7);
+    ringGrad.addColorStop(0,'#fef9c3');ringGrad.addColorStop(0.5,'#ca8a04');ringGrad.addColorStop(1,'#713f12');
+    c.fillStyle=ringGrad;c.fillRect(24,-5.5,6,11);
+    const bodyGrad=c.createLinearGradient(0,-8,0,8);
+    bodyGrad.addColorStop(0,'#475569');bodyGrad.addColorStop(0.28,'#1e293b');bodyGrad.addColorStop(0.45,'#64748b');bodyGrad.addColorStop(0.65,'#0f172a');bodyGrad.addColorStop(1,'#020617');
+    c.fillStyle=bodyGrad;
+    c.beginPath();c.moveTo(30,-5.5);c.lineTo(118,-7.5);c.quadraticCurveTo(128,0,118,7.5);c.lineTo(30,5.5);c.closePath();c.fill();
+    c.fillStyle=ringGrad;c.fillRect(72,-8.2,40,2.4);c.beginPath();c.arc(72,-7,2,0,Math.PI*2);c.fill();
+    c.fillRect(108,-7.2,3,14.4);
+  }
+  c.restore();
+}
+
+function drawPaper3DCard(c,w,h){
+  c.save();
+  c.fillStyle='#e2e8f0';c.fillRect(0,0,w,h);
+  const m=14;
+  c.fillStyle='rgba(15,23,42,0.18)';
+  c.beginPath();
+  c.moveTo(m+6,m+10);c.lineTo(w-m+6,m+10);c.lineTo(w-m+10,h-m+10);c.lineTo(m+2,h-m+10);c.closePath();
+  c.fill();
+  const pg=c.createLinearGradient(0,m,0,h-m);
+  const baseCol=(S.bg==='transparent'||S.bg==='#ffffff')?'#ffffff':S.bg;
+  pg.addColorStop(0,baseCol);
+  pg.addColorStop(1,baseCol==='#0f172a'?'#1e293b':'#f8fafc');
+  c.fillStyle=pg;
+  c.strokeStyle='#cbd5e1';c.lineWidth=1.5;
+  c.beginPath();
+  c.moveTo(m+8,m);c.lineTo(w-m-8,m);c.lineTo(w-m,h-m);c.lineTo(m,h-m);c.closePath();
+  c.fill();c.stroke();
+  c.strokeStyle='rgba(148,163,184,0.45)';c.lineWidth=1;c.setLineDash([4,4]);
+  c.beginPath();c.moveTo(m+24,h-m-22);c.lineTo(w-m-24,h-m-22);c.stroke();
+  c.setLineDash([]);
+  c.restore();
+}
+
+// --- עיבוד קווים, החלקה ו-Cache ---
+function smoothPts(pts,sm){
+  if(pts.length<=2||sm<5)return pts.map(p=>({...p}));
+  let a=pts.map(p=>({...p})),r=sm/100;
+  for(let k=0;k<Math.ceil(r*3);k++){
+    const o=[a[0]];
+    for(let i=1;i<a.length-1;i++){
+      const p0=a[i-1],p1=a[i],p2=a[i+1];
+      const v1x=p1.x-p0.x,v1y=p1.y-p0.y,v2x=p2.x-p1.x,v2y=p2.y-p1.y;
+      const dot=(v1x*v2x+v1y*v2y)/(Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y)||1);
+      const sw=dot<0.15?r*0.06:r*0.24,cw=1-2*sw;
+      const pr=(p0.pr!=null&&p1.pr!=null&&p2.pr!=null)?(p0.pr*sw+p1.pr*cw+p2.pr*sw):p1.pr;
+      o.push({x:p0.x*sw+p1.x*cw+p2.x*sw,y:p0.y*sw+p1.y*cw+p2.y*sw,t:p1.t,pr});
+    }
+    o.push(a[a.length-1]);a=o;
+  }
+  if(sm>=35){
+    const o=[a[0]];
+    for(let i=0;i<a.length-1;i++){
+      const p0=a[i],p1=a[i+1];
+      const pr1=(p0.pr!=null&&p1.pr!=null)?(p0.pr*.75+p1.pr*.25):p0.pr;
+      const pr2=(p0.pr!=null&&p1.pr!=null)?(p0.pr*.25+p1.pr*.75):p1.pr;
+      o.push({x:p0.x*.75+p1.x*.25,y:p0.y*.75+p1.y*.25,t:p0.t*.75+p1.t*.25,pr:pr1});
+      o.push({x:p0.x*.25+p1.x*.75,y:p0.y*.25+p1.y*.75,t:p0.t*.25+p1.t*.75,pr:pr2});
+    }
+    o.push(a[a.length-1]);a=o;
+  }
+  return a;
+}
+
+function process(){
+  if(!procDirty&&procCache)return procCache;
+  if(!S.strokes.length){procCache=[];procDirty=false;return procCache;}
+  let sx=0,sy=0,n=0;
+  for(const s of S.strokes)for(const p of s){sx+=p.x;sy+=p.y;n++;}
+  const cx=sx/n,cy=sy/n,slTan=Math.tan(S.sl*Math.PI/180);
+  let minT=Infinity;
+  for(const s of S.strokes)for(const p of s)if(p.t<minT)minT=p.t;
+  if(!isFinite(minT))minT=0;
+
+  procCache=S.strokes.map(raw=>{
+    let pts=smoothPts(raw,S.sm);
+    if(slTan)pts=pts.map(p=>({x:cx+(p.x-cx)+(p.y-cy)*slTan,y:p.y,t:p.t,pr:p.pr}));
+    let tot=0;const len=[0];
+    for(let i=1;i<pts.length;i++){tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);len.push(tot);}
+    return pts.map((p,i)=>{
+      const u=tot?len[i]/tot:0.5;
+      let wf=1;
+      if(S.pr==='pressure'){
+        if(p.pr!=null&&p.pr>0){
+          wf=0.35+1.35*Math.pow(Math.min(1,p.pr),0.85);
+        }else{
+          const d=i?len[i]-len[i-1]:0,dt=i?Math.max(1,p.t-pts[i-1].t):10;
+          wf=Math.max(0.55,Math.min(1.35,1.15-(d/dt)*0.25));
+        }
+      }else if(S.pr==='speed'){
+        const d=i?len[i]-len[i-1]:0,dt=i?Math.max(1,p.t-pts[i-1].t):10;
+        const tap=Math.min(1,u/.1,(1-u)/.15);
+        wf=(0.6+0.4*tap)*Math.max(0.55,Math.min(1.35,1.18-(d/dt)*0.3));
+        if(p.pr!=null&&p.pr>0)wf=wf*0.65+(0.4+1.2*p.pr)*0.35;
+      }else if(S.pr==='curve'){
+        const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(pts.length-1,i+1)];
+        const ang=Math.atan2(p1.y-p0.y,p1.x-p0.x);
+        wf=0.45+0.95*Math.abs(Math.sin(ang+0.65));
+      }else if(S.pr==='taper'){
+        wf=0.35+1.15*Math.sin(u*Math.PI);
+      }
+      return{x:p.x,y:p.y,t:Math.max(0,p.t-minT),wf,len:len[i],tot};
+    });
+  });
+  procDirty=false;
+  return procCache;
+}
+
+// --- רינדור חלק בעזרת עקומות קוודרטיות ---
+function drawSeg(c,s,i0,i1,ox,oy,w,col){
+  const start=Math.max(1,i0),end=Math.min(s.length-1,i1);
+  if(end<start)return;
+  c.strokeStyle=col;c.fillStyle=col;c.lineCap='round';c.lineJoin='round';
+  if(S.pr==='uniform'){
+    c.lineWidth=Math.max(0.7,w);
+    c.beginPath();
+    c.moveTo(s[start-1].x-ox,s[start-1].y-oy);
+    for(let i=start;i<end;i++){
+      const mx=(s[i].x+s[i+1].x)/2-ox,my=(s[i].y+s[i+1].y)/2-oy;
+      c.quadraticCurveTo(s[i].x-ox,s[i].y-oy,mx,my);
+    }
+    c.lineTo(s[end].x-ox,s[end].y-oy);
+    c.stroke();
+    return;
+  }
+  for(let i=start;i<=end;i++){
+    const a=s[i-1],b=s[i],next=i<end?s[i+1]:b;
+    const sx=i===start?a.x-ox:(a.x+b.x)/2-ox;
+    const sy=i===start?a.y-oy:(a.y+b.y)/2-oy;
+    const ex=i===end?b.x-ox:(b.x+next.x)/2-ox;
+    const ey=i===end?b.y-oy:(b.y+next.y)/2-oy;
+    c.lineWidth=Math.max(0.7,w*(a.wf+b.wf)/2);
+    c.beginPath();
+    c.moveTo(sx,sy);
+    if(i===start||i===end)c.lineTo(ex,ey);
+    else c.quadraticCurveTo(b.x-ox,b.y-oy,ex,ey);
+    c.stroke();
+  }
+}
+
+function drawFrame(c,proc,prog,ox=0,oy=0,hl=-1,showPen=false){
+  if(!proc.length)return;
+  let penTip=null,penLift=0,penTilt=0;
+
+  if(prog>=1||S.mode==='seq'){
+    let totT=1;
+    proc.forEach(s=>s.forEach(p=>{if(p.t>totT)totT=p.t;}));
+    const maxT=prog>=1?Infinity:prog*totT;
+    let prevEnd=null;
+    proc.forEach((s,idx)=>{
+      const col=idx===hl?'#ef4444':S.ink,w=S.w+(idx===hl?2:0);
+      if(s.length===1){
+        if(s[0].t<=maxT){c.fillStyle=col;c.beginPath();c.arc(s[0].x-ox,s[0].y-oy,w/2,0,Math.PI*2);c.fill();penTip={x:s[0].x-ox,y:s[0].y-oy};}
+        return;
+      }
+      let end=0;while(end<s.length&&s[end].t<=maxT)end++;
+      drawSeg(c,s,1,end-1,ox,oy,w,col);
+      if(end>0&&end<s.length){
+        const pt=s[end-1],pr=s[Math.max(0,end-2)];
+        penTip={x:pt.x-ox,y:pt.y-oy};
+        penTilt=Math.max(-1,Math.min(1,(pt.x-pr.x)/12));
+        penLift=0;
+      }else if(end===0&&prevEnd&&!penTip){
+        const tA=prevEnd.t,tB=s[0].t,u=Math.max(0,Math.min(1,(maxT-tA)/Math.max(1,tB-tA)));
+        penTip={x:(prevEnd.x+(s[0].x-prevEnd.x)*u)-ox,y:(prevEnd.y+(s[0].y-prevEnd.y)*u)-oy};
+        penLift=Math.sin(u*Math.PI);
+      }
+      prevEnd=s[s.length-1];
+    });
+    if(showPen&&prog<1&&penTip)drawPen3D(c,penTip.x,penTip.y,penLift,penTilt);
+    return;
+  }
+
+  if(S.mode==='parallel'){
+    proc.forEach(s=>{
+      const end=Math.floor(prog*(s.length-1));
+      drawSeg(c,s,1,end,ox,oy,S.w,S.ink);
+      if(end>0&&end<s.length)penTip={x:s[end].x-ox,y:s[end].y-oy};
+    });
+    if(showPen&&penTip)drawPen3D(c,penTip.x,penTip.y,0,0);
+    return;
+  }
+
+  const flat=[];let acc=0;
+  proc.forEach(s=>{flat.push({s,start:acc,len:Math.max(1,s.length-1)});acc+=Math.max(1,s.length-1);});
+  const drawRange=(a,b)=>{
+    flat.forEach(f=>{
+      const lo=Math.max(0,Math.floor(a-f.start)),hi=Math.min(f.len,Math.ceil(b-f.start));
+      if(hi>lo){drawSeg(c,f.s,lo+1,hi,ox,oy,S.w,S.ink);penTip={x:f.s[hi].x-ox,y:f.s[hi].y-oy};}
+    });
+  };
+  if(S.mode==='ends'){
+    const half=acc/2;drawRange(0,prog*half);drawRange(acc-prog*half,acc);
+  }else if(S.mode==='multi'){
+    const seg=acc/S.pts;for(let k=0;k<S.pts;k++)drawRange(k*seg,k*seg+prog*seg);
+  }else if(S.mode==='bidir'){
+    const seg=acc/S.pts;for(let k=0;k<S.pts;k++){const mid=(k+0.5)*seg,half=seg/2;drawRange(mid-prog*half,mid+prog*half);}
+  }
+  if(showPen&&penTip)drawPen3D(c,penTip.x,penTip.y,0,0);
+}
+
+// --- סידור זמנים מחדש לאחר שינוי סדר או היפוך קו ---
+function rebuildTimeline(){
+  let rt=0;
+  S.strokes=S.strokes.map(s=>{
+    const o=[];
+    for(let i=0;i<s.length;i++){
+      if(i>0){
+        const d=Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y);
+        rt+=Math.max(8,Math.round(d*2.2));
+      }
+      o.push({x:s[i].x,y:s[i].y,t:rt,pr:s[i].pr});
+    }
+    rt+=110;
+    return o;
+  });
+  recalcT();
+}
+
+function renderStrokeManager(){
+  const card=$('stroke-mgr-card'),list=$('stroke-list');
+  if(S.strokes.length<2){card.style.display='none';list.innerHTML='';return;}
+  card.style.display='block';
+  list.innerHTML='';
+  S.strokes.forEach((_,idx)=>{
+    const chip=document.createElement('div');
+    chip.className='stroke-chip'+(S.mgrHov===idx?' hl':'');
+    chip.innerHTML=`<span>קו #${idx+1}</span>`+
+      `<button data-act="up" title="הקדם קו" ${idx===0?'disabled':''}>▲</button>`+
+      `<button data-act="dn" title="אחר קו" ${idx===S.strokes.length-1?'disabled':''}>▼</button>`+
+      `<button data-act="rev" title="הפוך כיוון כתיבת קו">⇄</button>`+
+      `<button data-act="del" title="מחק קו" style="color:#dc2626">✕</button>`;
+    chip.onmouseenter=()=>{S.mgrHov=idx;if(!S.anim)render();};
+    chip.onmouseleave=()=>{if(S.mgrHov===idx){S.mgrHov=-1;if(!S.anim)render();}};
+    chip.querySelectorAll('button').forEach(b=>b.onclick=(ev)=>{
+      ev.stopPropagation();
+      const act=b.dataset.act;
+      stopAnim();pushUndo();
+      if(act==='up'&&idx>0){[S.strokes[idx-1],S.strokes[idx]]=[S.strokes[idx],S.strokes[idx-1]];}
+      else if(act==='dn'&&idx<S.strokes.length-1){[S.strokes[idx+1],S.strokes[idx]]=[S.strokes[idx],S.strokes[idx+1]];}
+      else if(act==='rev'){S.strokes[idx].reverse();}
+      else if(act==='del'){S.strokes.splice(idx,1);}
+      S.mgrHov=-1;rebuildTimeline();render();autoSave();
+    });
+    list.appendChild(chip);
+  });
+}
+
+$('b-rev-all').onclick=()=>{
+  if(S.strokes.length<2)return;
+  stopAnim();pushUndo();S.strokes.reverse();rebuildTimeline();render();autoSave();
+  toast('סדר כל הקווים התהפך','ok');
+};
+
+function updateMailPreview(){
+  $('mp-name').textContent=$('m-name').value.trim()||'שם מלא';
+  $('mp-role').textContent=$('m-role').value.trim();
+  const ph=$('m-phone').value.trim(),wb=$('m-web').value.trim();
+  $('mp-meta').textContent=[ph,wb].filter(Boolean).join(' • ');
+  const img=$('mail-sig-img'),emp=$('mail-sig-empty');
+  if(!S.strokes.length){img.style.display='none';emp.style.display='block';return;}
+  if(lastGifUrl){img.src=lastGifUrl;img.style.display='block';emp.style.display='none';return;}
+  clearTimeout(mailPrevTimer);
+  mailPrevTimer=setTimeout(()=>{
+    const proc=process();if(!proc.length)return;
+    const bnd=getBounds(proc,0,0,S.paper3d?16:0);
+    const bw=Math.max(60,bnd.x1-bnd.x0),bh=Math.max(40,bnd.y1-bnd.y0);
+    const oc=document.createElement('canvas');oc.width=bw;oc.height=bh;
+    const octx=oc.getContext('2d');
+    if(S.paper3d)drawPaper3DCard(octx,bw,bh);
+    else if(S.bg!=='transparent'){octx.fillStyle=S.bg;octx.fillRect(0,0,bw,bh);}
+    drawFrame(octx,proc,1,bnd.x0,bnd.y0,-1,false);
+    img.src=oc.toDataURL('image/png');img.style.display='block';emp.style.display='none';
+  },120);
+}
+['m-name','m-role','m-phone','m-web'].forEach(id=>$(id).oninput=()=>updateMailPreview());
+
+function buildMailHtml(imgSrc){
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const nm=esc($('m-name').value.trim()||'שם מלא');
+  const rl=esc($('m-role').value.trim());
+  const ph=esc($('m-phone').value.trim());
+  const wb=esc($('m-web').value.trim());
+  const webLink=wb?(wb.includes('@')?`<a href="mailto:${wb}" style="color:#4f46e5;text-decoration:none">${wb}</a>`:`<a href="${/^https?:/i.test(wb)?wb:'https://'+wb}" style="color:#4f46e5;text-decoration:none">${wb}</a>`):'';
+  const phLink=ph?`<a href="tel:${ph.replace(/[^+\d]/g,'')}" style="color:#334155;text-decoration:none">${ph}</a>`:'';
+  const meta=[phLink,webLink].filter(Boolean).join(' &bull; ');
+  return `<table dir="rtl" cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tr><td style="padding-left:14px;vertical-align:middle"><img src="${imgSrc}" alt="${nm}" width="180" style="display:block;border:0;max-width:180px;height:auto"></td><td style="border-right:3px solid #4f46e5;padding-right:12px;vertical-align:middle"><div style="font-size:15px;font-weight:700;color:#0f172a">${nm}</div>${rl?`<div style="font-size:12px;color:#475569">${rl}</div>`:''}${meta?`<div style="font-size:12px;color:#334155;margin-top:4px">${meta}</div>`:''}</td></tr></table>`;
+}
+
+async function copyRichHtml(html){
+  try{
+    if(navigator.clipboard&&window.ClipboardItem){
+      const item=new ClipboardItem({
+        'text/html':new Blob([html],{type:'text/html'}),
+        'text/plain':new Blob([html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()],{type:'text/plain'})
+      });
+      await navigator.clipboard.write([item]);
+      return true;
+    }
+  }catch{}
+  try{
+    const d=document.createElement('div');
+    d.style.position='fixed';d.style.left='-9999px';d.innerHTML=html;
+    document.body.appendChild(d);
+    const rng=document.createRange();rng.selectNodeContents(d);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(rng);
+    const ok=document.execCommand('copy');
+    sel.removeAllRanges();document.body.removeChild(d);
+    return ok;
+  }catch{return false;}
+}
+
+$('b-copy-mail').onclick=async()=>{
+  if(!S.strokes.length)return;
+  const html=buildMailHtml(hostedGifUrl||'SIGNATURE_GIF_URL_HERE');
+  const ok=await copyText(html);
+  toast(ok?(hostedGifUrl?'קוד ה-HTML עם הקישור הקבוע הועתק!':'קוד HTML הועתק (החלף SIGNATURE_GIF_URL_HERE)'):'שגיאה בהעתקה',ok?'ok':'err');
+};
+
+$('b-copy-rich').onclick=async()=>{
+  if(!S.strokes.length)return;
+  const srcUrl=hostedGifUrl||$('mail-sig-img').src||'SIGNATURE_GIF_URL_HERE';
+  const ok=await copyRichHtml(buildMailHtml(srcUrl));
+  toast(ok?(hostedGifUrl?'כרטיס הביקור המונפש הועתק! הדבק ישירות ב-Gmail (Ctrl+V)':'הכרטיס הועתק ל-Gmail (Ctrl+V)! להנפשה לחץ קודם "צור קישור אוטומטי" או הוסף את ה-GIF בתמונה'):'שגיאה בהעתקה',ok?'ok':'err');
+};
+
+async function generateCurrentGifBlob(){
+  const proc=process();
+  const useFullColor=S.pen3d||S.paper3d;
+  const bnd=getBounds(proc,S.pen3d?115:0,S.pen3d?88:0,S.paper3d?24:0);
+  const bw=Math.max(100,bnd.x1-bnd.x0),bh=Math.max(70,bnd.y1-bnd.y0);
+  const maxW=S.gifW||360,sc=bw>maxW?maxW/bw:1,ow=Math.round(bw*sc),oh=Math.round(bh*sc);
+  const oc=document.createElement('canvas');oc.width=ow;oc.height=oh;
+  const octx=oc.getContext('2d',{willReadFrequently:true});
+  const nf=S.gifFrames||28,dur=Math.max(700,Math.min(3000,(S.lastT||1400))/S.speed),fd=Math.round(dur/nf),frames=[];
+  for(let i=0;i<=nf;i++){
+    octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ow,oh);
+    if(S.paper3d){drawPaper3DCard(octx,ow,oh);}
+    else if(S.bg!=='transparent'){octx.fillStyle=S.bg;octx.fillRect(0,0,ow,oh);}
+    octx.scale(sc,sc);
+    drawFrame(octx,proc,i/nf,bnd.x0,bnd.y0,-1,S.pen3d&&i<nf);
+    frames.push({rgba:octx.getImageData(0,0,ow,oh).data,delay:i===nf?Math.round(S.gifPause*1000):fd});
+    $('prog-bar').style.width=Math.round(i/nf*100)+'%';
+    if(i%4===0)await new Promise(r=>setTimeout(r,0));
+  }
+  const blob=buildGif(ow,oh,frames,S.ink,S.bg,useFullColor,S.gifLoop);
+  lastGifBlob=blob;
+  if(lastGifUrl)URL.revokeObjectURL(lastGifUrl);
+  lastGifUrl=URL.createObjectURL(blob);
+  const kb=(blob.size/1024).toFixed(1);
+  const sp=$('gif-size-pill');
+  sp.textContent=`${kb} KB • ${ow}×${oh}`;
+  sp.className='pill '+(blob.size<=204800?'ok':'warn');
+  $('gif-prev').src=lastGifUrl;$('gif-prev-box').classList.add('on');
+  updateMailPreview();
+  return{blob,kb,useFullColor};
+}
+
+$('b-cloud-card').onclick=async()=>{
+  if(!S.strokes.length)return;
+  if(!API_BASE&&!location.protocol.startsWith('http')){
+    toast('העלאה לענן פעילה כשהאפליקציה מתארחת ב-Render (כאן אפשר להוריד "כרטיס GIF")','err');
+    return;
+  }
+  stopAnim(true);
+  const btn=$('b-cloud-card');
+  btn.disabled=true;btn.textContent='⏳ מעלה לענן...';$('prog').classList.add('on');
+  try{
+    const {blob}=await generateCurrentGifBlob();
+    if(blob.size>600*1024)throw new Error('הקובץ גדול מ-600KB — הקטן רוחב GIF או מספר פריימים');
+    const b64=await new Promise((res,rej)=>{
+      const fr=new FileReader();
+      fr.onload=()=>res(String(fr.result).split(',')[1]);
+      fr.onerror=rej;
+      fr.readAsDataURL(blob);
+    });
+    const resp=await fetch((API_BASE||'')+'/api/upload-gif',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({gifBase64:b64})
+    });
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok||!data.url)throw new Error(data.error||'השרת לא זמין (בדוק שהאפליקציה פרוסה ב-Render)');
+    hostedGifUrl=data.url;
+    $('cloud-url-in').value=hostedGifUrl;
+    $('cloud-url-row').style.display='flex';
+    $('cloud-badge').textContent='✅ קישור מוכן';
+    $('cloud-badge').className='pill ok';
+    $('cloud-badge').style.display='inline-block';
+    $('mail-sig-img').src=hostedGifUrl;
+    toast('החתימה נשמרה בענן! עכשיו לחץ "העתק ל-Gmail" והדבק ב-Ctrl+V','ok');
+  }catch(e){
+    toast('שגיאה: '+(e.message||'אין חיבור לשרת ההעלאה'),'err');
+  }finally{
+    btn.disabled=false;btn.textContent='☁️ צור קישור אוטומטי';
+    setTimeout(()=>$('prog').classList.remove('on'),500);
+  }
+};
+
+// ייצוא כרטיס ביקור שלם כקובץ GIF מונפש אחד (עובד 100% אופליין בלי שרת!)
+$('b-card-gif').onclick=async()=>{
+  if(!S.strokes.length)return;
+  stopAnim(true);
+  const btn=$('b-card-gif');
+  btn.disabled=true;btn.textContent='⏳ יוצר כרטיס...';$('prog').classList.add('on');
+  try{
+    const proc=process();
+    const bnd=getBounds(proc,S.pen3d?90:0,S.pen3d?65:0,0);
+    const bw=Math.max(80,bnd.x1-bnd.x0),bh=Math.max(50,bnd.y1-bnd.y0);
+    const cw=480,ch=150;
+    const sigBoxW=205,sigBoxH=118;
+    const sc=Math.min(sigBoxW/bw,sigBoxH/bh,1);
+    const oc=document.createElement('canvas');oc.width=cw;oc.height=ch;
+    const octx=oc.getContext('2d',{willReadFrequently:true});
+    const nf=Math.min(32,S.gifFrames||24),dur=Math.max(700,Math.min(2800,(S.lastT||1400))/S.speed),fd=Math.round(dur/nf),frames=[];
+    const nm=$('m-name').value.trim()||'ישראל ישראלי';
+    const rl=$('m-role').value.trim();
+    const meta=[$('m-phone').value.trim(),$('m-web').value.trim()].filter(Boolean).join(' • ');
+    const cardBg=(S.bg==='transparent')?'#ffffff':S.bg;
+    const isDark=cardBg==='#0f172a';
+
+    for(let i=0;i<=nf;i++){
+      octx.setTransform(1,0,0,1,0,0);
+      octx.fillStyle=cardBg;octx.fillRect(0,0,cw,ch);
+      octx.strokeStyle=isDark?'#334155':'#e2e8f0';octx.lineWidth=2;octx.strokeRect(1,1,cw-2,ch-2);
+      // קו הפרדה אינדיגו
+      octx.fillStyle='#4f46e5';octx.fillRect(232,24,3.5,ch-48);
+      // טקסט כרטיס הביקור (RTL בצד ימין)
+      octx.textAlign='right';octx.textBaseline='middle';
+      octx.fillStyle=isDark?'#f8fafc':'#0f172a';
+      octx.font='bold 20px Arial,sans-serif';
+      octx.fillText(nm,cw-22,48,215);
+      if(rl){
+        octx.fillStyle=isDark?'#cbd5e1':'#475569';
+        octx.font='600 14px Arial,sans-serif';
+        octx.fillText(rl,cw-22,76,215);
+      }
+      if(meta){
+        octx.fillStyle=isDark?'#94a3b8':'#334155';
+        octx.font='13px Arial,sans-serif';
+        octx.fillText(meta,cw-22,106,215);
+      }
+      // אזור החתימה המונפשת בצד שמאל
+      octx.save();
+      const ox=16+(sigBoxW-bw*sc)/2,oy=16+(sigBoxH-bh*sc)/2;
+      octx.translate(ox,oy);octx.scale(sc,sc);
+      drawFrame(octx,proc,i/nf,bnd.x0,bnd.y0,-1,S.pen3d&&i<nf);
+      octx.restore();
+      frames.push({rgba:octx.getImageData(0,0,cw,ch).data,delay:i===nf?Math.round(S.gifPause*1000):fd});
+      $('prog-bar').style.width=Math.round(i/nf*100)+'%';
+      if(i%4===0)await new Promise(r=>setTimeout(r,0));
+    }
+    const blob=buildGif(cw,ch,frames,S.ink,cardBg,true,S.gifLoop);
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='business-card-animated.gif';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    toast(`כרטיס הביקור המונפש ירד (${(blob.size/1024).toFixed(1)} KB) — העלה ישירות ל-Gmail!`,'ok');
+  }catch(e){console.error(e);toast('שגיאה ביצירת כרטיס GIF','err');}
+  finally{btn.disabled=false;btn.textContent='🪪 הורד כרטיס GIF';setTimeout(()=>$('prog').classList.remove('on'),500);}
+};
+
+function autoSave(){
+  try{localStorage.setItem(LS_AUTO,toJson());}catch{}
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  const proc=process();
+  const hl=S.mgrHov>-1?S.mgrHov:(S.tool==='eraser'?S.hov:-1);
+  drawFrame(ctx,proc,S.scrub,0,0,hl,S.scrub<1&&S.pen3d);
+  const has=S.strokes.length>0;
+  ['b-play','b-clear','b-gif','b-svg-anim','b-svg','b-png','b-save-file','b-copy','b-ai','b-center','b-copy-mail','b-copy-rich','b-cloud-card','b-card-gif'].forEach(id=>$(id).disabled=!has);
+  $('anim-scrub').disabled=!has;
+  $('b-undo').disabled=!S.undo.length||S.anim;$('b-redo').disabled=!S.redo.length||S.anim;
+  $('stats').textContent=has?`${S.strokes.length} קווים • ${S.tool==='eraser'?'מצב מחק (לחץ על קו למחיקה)':'מצב ציור'}`:'חתום כאן עם העכבר/סטיילוס או העלה סריקה לנייר העתקה';
+  renderStrokeManager();
+  updateMailPreview();
+}
+
+function stopAnim(resetScrub=true){
+  if(S.anim){
+    S.anim=false;cancelAnimationFrame(S.raf);
+    $('b-play').textContent='▶️ הפעל הנפשה';
+    if(S.traceUrl&&S.traceVis)traceImg.style.display='block';
+  }
+  if(resetScrub){S.scrub=1;$('anim-scrub').value=100;$('scrub-val').textContent='100%';}
+  render();
+}
+
+function playAnim(){
+  if(!S.strokes.length)return;
+  stopAnim(false);S.anim=true;$('b-play').textContent='⏹️ עצור';
+  traceImg.style.display='none';
+  const proc=process(),dur=Math.max(700,Math.min(3500,(S.lastT||1500)))/S.speed,pause=S.gifPause*1000,cyc=dur+pause,st=performance.now();
+  const tick=now=>{
+    if(!S.anim)return;
+    const el=(now-st)%cyc,p=Math.min(1,el/dur);
+    S.scrub=p;
+    $('anim-scrub').value=Math.round(p*100);
+    $('scrub-val').textContent=Math.round(p*100)+'%';
+    ctx.clearRect(0,0,W,H);drawFrame(ctx,proc,p,0,0,-1,S.pen3d&&p<1);
+    S.raf=requestAnimationFrame(tick);
+  };
+  S.raf=requestAnimationFrame(tick);
+}
+$('b-play').onclick=()=>S.anim?stopAnim(true):playAnim();
+
+$('anim-scrub').oninput=e=>{
+  if(S.anim){S.anim=false;cancelAnimationFrame(S.raf);$('b-play').textContent='▶️ הפעל הנפשה';}
+  S.scrub=+e.target.value/100;
+  $('scrub-val').textContent=e.target.value+'%';
+  ctx.clearRect(0,0,W,H);
+  drawFrame(ctx,process(),S.scrub,0,0,-1,S.pen3d&&S.scrub<1);
+};
+
+// --- ציור, מחק ומרכוז ---
+const ptSeg=(px,py,x1,y1,x2,y2)=>{
+  const dx=x2-x1,dy=y2-y1,l2=dx*dx+dy*dy;
+  if(!l2)return Math.hypot(px-x1,py-y1);
+  const t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/l2));
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+};
+const hitStroke=(x,y)=>{
+  const proc=process();let best=-1,bd=Math.max(12,S.w*2.5);
+  proc.forEach((s,idx)=>{
+    for(let i=1;i<s.length;i++){const d=ptSeg(x,y,s[i-1].x,s[i-1].y,s[i].x,s[i].y);if(d<bd){bd=d;best=idx;}}
+    if(s.length===1){const d=Math.hypot(x-s[0].x,y-s[0].y);if(d<bd){bd=d;best=idx;}}
+  });
+  return best;
+};
+const getPos=e=>{
+  const r=cv.getBoundingClientRect();
+  return{
+    x:(e.clientX-r.left)/r.width*W,
+    y:(e.clientY-r.top)/r.height*H,
+    pr:(e.pointerType==='pen'&&e.pressure>0)?+e.pressure.toFixed(3):null
+  };
+};
+
+cv.addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.pointerType==='mouse')return;
+  stopAnim(true);e.preventDefault();cv.setPointerCapture(e.pointerId);
+  const p=getPos(e);
+  if(S.tool==='eraser'){
+    const h=hitStroke(p.x,p.y);
+    if(h>-1){pushUndo();S.strokes.splice(h,1);S.hov=-1;recalcT();render();autoSave();}
+    return;
+  }
+  pushUndo();S.draw=true;
+  const base=S.strokes.length?S.lastT+110:0;
+  S.t0=performance.now()-base;
+  S.cur=[{x:p.x,y:p.y,t:base,pr:p.pr}];S.strokes.push(S.cur);invalidateProc();render();
+});
+cv.addEventListener('pointermove',e=>{
+  const p=getPos(e);
+  if(S.tool==='eraser'){const h=hitStroke(p.x,p.y);if(h!==S.hov){S.hov=h;render();}return;}
+  if(!S.draw||!S.cur)return;
+  e.preventDefault();
+  const l=S.cur[S.cur.length-1];
+  if(Math.hypot(p.x-l.x,p.y-l.y)<2)return;
+  S.cur.push({x:p.x,y:p.y,t:performance.now()-S.t0,pr:p.pr});invalidateProc();render();
+});
+const endDraw=()=>{if(!S.draw)return;S.draw=false;recalcT();S.cur=null;render();autoSave();};
+cv.addEventListener('pointerup',endDraw);cv.addEventListener('pointercancel',endDraw);
+
+$('t-pen').onclick=()=>{S.tool='pen';$('t-pen').classList.add('act');$('t-erase').classList.remove('act');stage.classList.remove('erase');S.hov=-1;render();};
+$('t-erase').onclick=()=>{S.tool='eraser';$('t-erase').classList.add('act');$('t-pen').classList.remove('act');stage.classList.add('erase');render();};
+$('b-undo').onclick=()=>{if(!S.undo.length)return;stopAnim(true);S.redo.push(clone(S.strokes));S.strokes=S.undo.pop();recalcT();render();autoSave();};
+$('b-redo').onclick=()=>{if(!S.redo.length)return;stopAnim(true);S.undo.push(clone(S.strokes));S.strokes=S.redo.pop();recalcT();render();autoSave();};
+$('b-clear').onclick=()=>{if(!S.strokes.length)return;stopAnim(true);pushUndo();S.strokes=[];lastGifUrl='';$('gif-prev-box').classList.remove('on');recalcT();render();autoSave();};
+$('b-center').onclick=()=>{
+  if(!S.strokes.length)return;
+  stopAnim(true);pushUndo();
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  S.strokes.forEach(s=>s.forEach(p=>{if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y;}));
+  const bw=Math.max(10,x1-x0),bh=Math.max(10,y1-y0),sc=Math.min((W-120)/bw,(H-90)/bh,1.8);
+  const ox=(W-bw*sc)/2-x0*sc,oy=(H-bh*sc)/2-y0*sc;
+  S.strokes=S.strokes.map(s=>s.map(p=>({x:p.x*sc+ox,y:p.y*sc+oy,t:p.t,pr:p.pr})));
+  invalidateProc();render();autoSave();toast('החתימה מורכזה והותאמה ללוח','ok');
+};
+
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('b-undo').click();}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();$('b-redo').click();}
+  else if(e.code==='Space'&&S.strokes.length){e.preventDefault();$('b-play').click();}
+});
+
+// --- 10 סגנונות ופקדים ---
+const pBox=$('presets');
+function applyPreset(id){
+  const p=PRESETS.find(x=>x.id===id)||PRESETS[1];
+  S.preset=p.id;S.sm=p.sm;S.w=p.w;S.sl=p.sl;S.pr=p.pr;
+  $('s-smooth').value=p.sm;$('v-smooth').textContent=p.sm+'%';
+  $('s-width').value=p.w;$('v-width').textContent=p.w+'px';
+  $('s-slant').value=p.sl;$('v-slant').textContent=p.sl+'°';
+  $('s-prof').value=p.pr;$('preset-lbl').textContent='סגנון: '+p.n;
+  pBox.querySelectorAll('.preset').forEach(x=>x.classList.toggle('act',x.dataset.id===p.id));
+  invalidateProc();
+}
+PRESETS.forEach(p=>{
+  const b=document.createElement('button');b.className='preset'+(p.id===S.preset?' act':'');b.textContent=p.n;b.dataset.id=p.id;
+  b.onclick=()=>{applyPreset(p.id);if(!S.anim)render();autoSave();};
+  pBox.appendChild(b);
+});
+
+const syncPtsUI=()=>{
+  $('pts-val').textContent=S.pts+' נקודות';
+  $('pts-btns').querySelectorAll('button').forEach(x=>x.classList.toggle('act',+x.dataset.pts===S.pts));
+};
+
+$('c-pen3d').onchange=e=>{S.pen3d=e.target.checked;$('pen-type-wrap').style.display=S.pen3d?'flex':'none';if(!S.anim)render();autoSave();};
+$('s-pentype').onchange=e=>{S.penType=e.target.value;if(!S.anim)render();autoSave();};
+$('c-paper3d').onchange=e=>{S.paper3d=e.target.checked;$('stage-wrap').classList.toggle('paper3d',S.paper3d);if(!S.anim)render();autoSave();};
+$('s-smooth').oninput=e=>{S.sm=+e.target.value;$('v-smooth').textContent=S.sm+'%';invalidateProc();if(!S.anim)render();autoSave();};
+$('s-width').oninput=e=>{S.w=+e.target.value;$('v-width').textContent=S.w+'px';if(!S.anim)render();autoSave();};
+$('s-slant').oninput=e=>{S.sl=+e.target.value;$('v-slant').textContent=S.sl+'°';invalidateProc();if(!S.anim)render();autoSave();};
+$('s-prof').onchange=e=>{S.pr=e.target.value;invalidateProc();if(!S.anim)render();autoSave();};
+$('s-speed').oninput=e=>{S.speed=+e.target.value;$('v-speed').textContent=S.speed+'x';autoSave();};
+$('s-loop').onchange=e=>{S.gifLoop=+e.target.value;autoSave();};
+$('s-gifw').onchange=e=>{S.gifW=+e.target.value;autoSave();};
+$('s-pause').oninput=e=>{S.gifPause=+e.target.value;$('v-pause').textContent=S.gifPause.toFixed(1)+'s';autoSave();};
+$('s-frames').oninput=e=>{S.gifFrames=+e.target.value;$('v-frames').textContent=S.gifFrames;autoSave();};
+
+$('anim-mode').onchange=e=>{
+  S.mode=e.target.value;
+  $('pts-wrap').style.display=(S.mode==='multi'||S.mode==='bidir')?'flex':'none';
+  autoSave();
+};
+$('pts-btns').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  S.pts=+b.dataset.pts;syncPtsUI();autoSave();
+});
+
+const setInk=c=>{S.ink=c;$('ink-pick').value=c;document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('act',x.dataset.ink===c));if(!S.anim)render();autoSave();};
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>setInk(b.dataset.ink));
+$('ink-pick').oninput=e=>setInk(e.target.value);
+
+const setBg=c=>{
+  S.bg=c;
+  document.querySelectorAll('[data-bg]').forEach(x=>x.classList.toggle('act',x.dataset.bg===c));
+  stage.classList.toggle('trans',c==='transparent');
+  stage.style.backgroundColor=c==='transparent'?'':c;
+  if(c==='#0f172a'&&S.ink==='#0f172a')setInk('#ffffff');
+  if(!S.anim)render();
+  autoSave();
+};
+document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>setBg(b.dataset.bg));
+$('bg-pick').oninput=e=>setBg(e.target.value);
+
+// --- אלגוריתם Ramer-Douglas-Peucker לפישוט קווים ---
+function rdp(pts,eps){
+  if(pts.length<=2)return pts;
+  let maxD=0,idx=0;
+  const a=pts[0],b=pts[pts.length-1];
+  for(let i=1;i<pts.length-1;i++){
+    const d=ptSeg(pts[i].x,pts[i].y,a.x,a.y,b.x,b.y);
+    if(d>maxD){maxD=d;idx=i;}
+  }
+  if(maxD>eps){
+    const l=rdp(pts.slice(0,idx+1),eps),r=rdp(pts.slice(idx),eps);
+    return l.slice(0,-1).concat(r);
+  }
+  return[a,b];
+}
+
+// --- סריקה: חיתוך אוטומטי חכם + חיתוך ידני + וקטוריזציה מנקודות קצה ---
+let scanImg=null,scanRot=0,scanCleanCv=null,manCrop=null,dragCrop=null;
+const scv=$('scan-cv'),sctx=scv.getContext('2d',{willReadFrequently:true});
+
+function drawScanOverlay(){
+  if(!scanCleanCv)return;
+  scv.width=scanCleanCv.width;scv.height=scanCleanCv.height;
+  sctx.drawImage(scanCleanCv,0,0);
+  const box=dragCrop||manCrop;
+  if(box&&box.w>4&&box.h>4){
+    sctx.fillStyle='rgba(15,23,42,0.45)';
+    sctx.fillRect(0,0,scv.width,box.y);
+    sctx.fillRect(0,box.y+box.h,scv.width,scv.height-(box.y+box.h));
+    sctx.fillRect(0,box.y,box.x,box.h);
+    sctx.fillRect(box.x+box.w,box.y,scv.width-(box.x+box.w),box.h);
+    sctx.strokeStyle='#4f46e5';sctx.lineWidth=2;sctx.setLineDash([6,4]);
+    sctx.strokeRect(box.x,box.y,box.w,box.h);
+    sctx.setLineDash([]);
+  }
+}
+
+function processScanPreview(){
+  if(!scanImg)return;
+  const rad=scanRot*Math.PI/180,rot90=Math.abs(scanRot)%180===90;
+  const rw=rot90?scanImg.height:scanImg.width,rh=rot90?scanImg.width:scanImg.height;
+  const sc=Math.min(540/rw,540/rh,1),tw=Math.max(20,Math.round(rw*sc)),th=Math.max(20,Math.round(rh*sc));
+  const tmp=document.createElement('canvas');tmp.width=tw;tmp.height=th;
+  const tctx=tmp.getContext('2d',{willReadFrequently:true});
+  tctx.fillStyle='#fff';tctx.fillRect(0,0,tw,th);
+  tctx.translate(tw/2,th/2);tctx.rotate(rad);
+  tctx.drawImage(scanImg,-(rot90?th:tw)/2,-(rot90?tw:th)/2,rot90?th:tw,rot90?tw:th);
+
+  const imgD=tctx.getImageData(0,0,tw,th),d=imgD.data,thVal=+$('m-th').value,minDust=+$('m-dust').value;
+  const bin=new Uint8Array(tw*th);
+  const marginX=Math.floor(tw*0.02),marginY=Math.floor(th*0.02);
+  for(let y=marginY;y<th-marginY;y++)for(let x=marginX;x<tw-marginX;x++){
+    const i=(y*tw+x)*4,g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    if(d[i+3]>128&&g<thVal)bin[y*tw+x]=1;
+  }
+
+  const vis=new Uint8Array(tw*th),clean=new Uint8Array(tw*th);
+  let minX=tw,minY=th,maxX=0,maxY=0;
+  const q=new Int32Array(tw*th);
+  for(let y=marginY;y<th-marginY;y++)for(let x=marginX;x<tw-marginX;x++){
+    const idx=y*tw+x;
+    if(!bin[idx]||vis[idx])continue;
+    let head=0,tail=0;q[tail++]=idx;vis[idx]=1;
+    let cMinX=x,cMaxX=x,cMinY=y,cMaxY=y;
+    while(head<tail){
+      const cur=q[head++],cx=cur%tw,cy=(cur-cx)/tw;
+      if(cx<cMinX)cMinX=cx;if(cx>cMaxX)cMaxX=cx;if(cy<cMinY)cMinY=cy;if(cy>cMaxY)cMaxY=cy;
+      const nbs=[cur-1,cur+1,cur-tw,cur+tw,cur-tw-1,cur-tw+1,cur+tw-1,cur+tw+1];
+      for(const nb of nbs){
+        if(nb>=0&&nb<tw*th&&bin[nb]&&!vis[nb]){vis[nb]=1;q[tail++]=nb;}
+      }
+    }
+    if(tail>=minDust){
+      for(let k=0;k<tail;k++)clean[q[k]]=1;
+      if(cMinX<minX)minX=cMinX;if(cMaxX>maxX)maxX=cMaxX;if(cMinY<minY)minY=cMinY;if(cMaxY>maxY)maxY=cMaxY;
+    }
+  }
+
+  let cx0=0,cy0=0,cw=tw,ch=th;
+  if($('m-crop').checked&&!manCrop&&maxX>minX+5&&maxY>minY+5){
+    const pad=12;
+    cx0=Math.max(0,minX-pad);cy0=Math.max(0,minY-pad);
+    cw=Math.min(tw-cx0,maxX-minX+pad*2);ch=Math.min(th-cy0,maxY-minY+pad*2);
+  }
+  scanCleanCv=document.createElement('canvas');scanCleanCv.width=cw;scanCleanCv.height=ch;
+  const cctx=scanCleanCv.getContext('2d');
+  const out=cctx.createImageData(cw,ch),od=out.data;
+  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
+    const ink=clean[(y+cy0)*tw+(x+cx0)],oi=(y*cw+x)*4;
+    od[oi]=ink?15:255;od[oi+1]=ink?23:255;od[oi+2]=ink?42:255;od[oi+3]=255;
+  }
+  cctx.putImageData(out,0,0);
+  drawScanOverlay();
+}
+
+function getCroppedScanCanvas(){
+  if(!scanCleanCv)return scv;
+  if(!manCrop||manCrop.w<6||manCrop.h<6)return scanCleanCv;
+  const c=document.createElement('canvas');c.width=Math.round(manCrop.w);c.height=Math.round(manCrop.h);
+  c.getContext('2d').drawImage(scanCleanCv,manCrop.x,manCrop.y,manCrop.w,manCrop.h,0,0,c.width,c.height);
+  return c;
+}
+
+const scanPos=e=>{const r=scv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*scv.width,y:(e.clientY-r.top)/r.height*scv.height};};
+scv.addEventListener('pointerdown',e=>{
+  if(!scanCleanCv)return;
+  scv.setPointerCapture(e.pointerId);
+  const p=scanPos(e);dragCrop={x0:p.x,y0:p.y,x:p.x,y:p.y,w:0,h:0};
+});
+scv.addEventListener('pointermove',e=>{
+  if(!dragCrop)return;
+  const p=scanPos(e);
+  dragCrop.x=Math.max(0,Math.min(dragCrop.x0,p.x));
+  dragCrop.y=Math.max(0,Math.min(dragCrop.y0,p.y));
+  dragCrop.w=Math.min(scv.width-dragCrop.x,Math.abs(p.x-dragCrop.x0));
+  dragCrop.h=Math.min(scv.height-dragCrop.y,Math.abs(p.y-dragCrop.y0));
+  drawScanOverlay();
+});
+scv.addEventListener('pointerup',()=>{
+  if(!dragCrop)return;
+  if(dragCrop.w>10&&dragCrop.h>10){manCrop={x:dragCrop.x,y:dragCrop.y,w:dragCrop.w,h:dragCrop.h};$('m-reset-crop').style.display='inline-flex';}
+  dragCrop=null;drawScanOverlay();
+});
+$('m-reset-crop').onclick=()=>{manCrop=null;$('m-reset-crop').style.display='none';processScanPreview();};
+
+$('f-scan').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{const im=new Image();im.onload=()=>{scanImg=im;scanRot=0;manCrop=null;$('m-reset-crop').style.display='none';$('scan-modal').classList.add('open');processScanPreview();};im.src=ev.target.result;};
+  r.readAsDataURL(f);e.target.value='';
+};
+$('m-rot-l').onclick=()=>{scanRot=(scanRot-90+360)%360;manCrop=null;$('m-reset-crop').style.display='none';processScanPreview();};
+$('m-rot-r').onclick=()=>{scanRot=(scanRot+90)%360;manCrop=null;$('m-reset-crop').style.display='none';processScanPreview();};
+$('m-crop').onchange=()=>{manCrop=null;$('m-reset-crop').style.display='none';processScanPreview();};
+$('m-th').oninput=e=>{$('m-th-v').textContent=e.target.value;processScanPreview();};
+$('m-dust').oninput=e=>{$('m-dust-v').textContent=e.target.value+'px';processScanPreview();};
+$('m-close').onclick=()=>$('scan-modal').classList.remove('open');
+
+$('m-trace').onclick=()=>{
+  const finalCv=getCroppedScanCanvas();
+  S.traceUrl=finalCv.toDataURL('image/png');S.traceVis=true;
+  traceImg.src=S.traceUrl;traceImg.style.display='block';traceImg.style.opacity=$('trace-op').value/100;
+  $('trace-bar').classList.add('on');$('scan-modal').classList.remove('open');
+  toast('הסריקה נטענה כנייר העתקה!','ok');
+};
+$('trace-op').oninput=e=>{traceImg.style.opacity=e.target.value/100;$('trace-op-v').textContent=e.target.value+'%';};
+$('trace-vis').onclick=()=>{S.traceVis=!S.traceVis;traceImg.style.display=S.traceVis?'block':'none';};
+$('trace-del').onclick=()=>{S.traceUrl='';traceImg.style.display='none';$('trace-bar').classList.remove('on');};
+
+$('m-vec').onclick=()=>{
+  const finalCv=getCroppedScanCanvas(),w=finalCv.width,h=finalCv.height;
+  const d=finalCv.getContext('2d').getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)if(d[i*4]<100)g[i]=1;
+  // Zhang-Suen Thinning
+  for(let it=0,ch=true;ch&&it<45;it++){
+    ch=false;
+    for(let st=0;st<2;st++){
+      const del=[];
+      for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+        const i=y*w+x;if(!g[i])continue;
+        const p2=g[i-w],p3=g[i-w+1],p4=g[i+1],p5=g[i+w+1],p6=g[i+w],p7=g[i+w-1],p8=g[i-1],p9=g[i-w-1];
+        const B=p2+p3+p4+p5+p6+p7+p8+p9;if(B<2||B>6)continue;
+        const A=(!p2&&p3)+(!p3&&p4)+(!p4&&p5)+(!p5&&p6)+(!p6&&p7)+(!p7&&p8)+(!p8&&p9)+(!p9&&p2);
+        if(A!==1)continue;
+        if((st===0&&!(p2*p4*p6)&&!(p4*p6*p8))||(st===1&&!(p2*p4*p8)&&!(p2*p6*p8)))del.push(i);
+      }
+      if(del.length){ch=true;del.forEach(i=>g[i]=0);}
+    }
+  }
+
+  const vis=new Uint8Array(w*h),dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]],paths=[];
+  const deg=(x,y)=>{
+    let c=0;
+    for(const[dx,dy]of dirs){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<w&&ny>=0&&ny<h&&g[ny*w+nx])c++;}
+    return c;
+  };
+  const trace=(sx,sy)=>{
+    const p=[];let x=sx,y=sy,dx0=0,dy0=0;
+    while(true){
+      vis[y*w+x]=1;p.push({x,y});
+      let bx=-1,by=-1,bs=-9;
+      for(const[dx,dy]of dirs){
+        const nx=x+dx,ny=y+dy;
+        if(nx>=0&&nx<w&&ny>=0&&ny<h&&g[ny*w+nx]&&!vis[ny*w+nx]){
+          const sc=(dx0||dy0)?(dx*dx0+dy*dy0)/(Math.hypot(dx,dy)*Math.hypot(dx0,dy0)):0;
+          if(sc>bs){bs=sc;bx=nx;by=ny;}
+        }
+      }
+      if(bx<0)break;dx0=bx-x;dy0=by-y;x=bx;y=by;
+    }
+    return p;
+  };
+
+  // מעבר 1: התחלה מנקודות קצה בלבד (degree === 1) למניעת פיצול קווים רציפים
+  const isRtl=$('m-dir').value==='rtl';
+  const endpoints=[];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    if(g[y*w+x]&&deg(x,y)===1)endpoints.push({x,y});
+  }
+  endpoints.sort((a,b)=>isRtl?(b.x-a.x):(a.x-b.x));
+  for(const ep of endpoints){
+    if(!vis[ep.y*w+ep.x]){const p=trace(ep.x,ep.y);if(p.length>=5)paths.push(p);}
+  }
+  // מעבר 2: לולאות סגורות או מקטעים שנותרו
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    if(g[y*w+x]&&!vis[y*w+x]){const p=trace(x,y);if(p.length>=5)paths.push(p);}
+  }
+  if(!paths.length){toast('לא זוהו קווים ברורים','err');return;}
+
+  // מיון לפי כיוון כתיבה (עברית RTL או אנגלית LTR)
+  paths.sort((a,b)=>{
+    const ax=isRtl?Math.max(a[0].x,a[a.length-1].x):Math.min(a[0].x,a[a.length-1].x);
+    const bx=isRtl?Math.max(b[0].x,b[b.length-1].x):Math.min(b[0].x,b[b.length-1].x);
+    return isRtl?(bx-ax):(ax-bx);
+  });
+
+  const sc=Math.min((W-120)/w,(H-80)/h),ox=(W-w*sc)/2,oy=(H-h*sc)/2;
+  let rt=0;pushUndo();
+  S.strokes=paths.map(raw=>{
+    const simp=rdp(raw,1.25);
+    if(isRtl&&simp[0].x<simp[simp.length-1].x)simp.reverse();
+    else if(!isRtl&&simp[0].x>simp[simp.length-1].x)simp.reverse();
+    const o=[];
+    for(let i=0;i<simp.length;i++){
+      const x=simp[i].x*sc+ox,y=simp[i].y*sc+oy;
+      if(o.length)rt+=Math.max(10,Math.round(Math.hypot(x-o[o.length-1].x,y-o[o.length-1].y)*2));
+      o.push({x,y,t:rt,pr:null});
+    }
+    rt+=95;return o;
+  });
+  recalcT();$('scan-modal').classList.remove('open');render();autoSave();toast(`הומרו ${S.strokes.length} קווים בהצלחה!`,'ok');playAnim();
+};
+
+// --- מקודד GIF89a מתוקן (תומך רקע אטום, פלטת אפור/צבע מלאה, Matte נקי ובקרת Loop) ---
+const hexRgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];};
+function buildGif(w,h,frames,inkHex,bgMode,fullColor,loopCount){
+  const b=[],tr=(bgMode==='transparent'&&!S.paper3d);
+  const ink=hexRgb(inkHex),bg=tr?[255,255,255]:hexRgb(bgMode==='transparent'?'#ffffff':bgMode);
+  const w16=v=>b.push(v&255,(v>>8)&255),wStr=s=>{for(let i=0;i<s.length;i++)b.push(s.charCodeAt(i));};
+
+  wStr('GIF89a');w16(w);w16(h);
+  if(fullColor){
+    b.push(0x80|(7<<4)|7,0,0); // 256 colors: 0=transparent, 1..216=6x6x6 cube, 217..255=39 grayscale
+    b.push(255,255,255);
+    for(let r=0;r<6;r++)for(let g=0;g<6;g++)for(let bl=0;bl<6;bl++)b.push(Math.round(r*51),Math.round(g*51),Math.round(bl*51));
+    for(let i=0;i<39;i++){const v=Math.round(i*255/38);b.push(v,v,v);}
+  }else{
+    b.push(0x80|(4<<4)|4,0,0); // 32 colors: 0=bg/transparent, 1..31=gradient bg->ink
+    for(let i=0;i<32;i++){
+      if(tr&&i===0){b.push(255,255,255);continue;}
+      const t=tr?(0.25+(i-1)/30*0.75):(i/31);
+      b.push(Math.round(bg[0]*(1-t)+ink[0]*t),Math.round(bg[1]*(1-t)+ink[1]*t),Math.round(bg[2]*(1-t)+ink[2]*t));
+    }
+  }
+
+  // בקרת חזרות (Loop): 1 = השמעה אחת בלבד (ללא בלוק NETSCAPE), 0 = אינסופי, N>1 = חזרה N-1 פעמים
+  if(loopCount!==1){
+    const rep=loopCount===0?0:Math.max(1,loopCount-1);
+    b.push(0x21,0xFF,11);wStr('NETSCAPE2.0');b.push(3,1);w16(rep);b.push(0);
+  }
+
+  const minCode=fullColor?8:5,clr=1<<minCode,eoi=clr+1;
+  // וקטור להטלת צבע בין bg ל-ink עבור רקע אטום ב-32 צבעים
+  const dr=ink[0]-bg[0],dg=ink[1]-bg[1],db=ink[2]-bg[2],d2=dr*dr+dg*dg+db*db||1;
+
+  for(const fr of frames){
+    const idx=new Uint8Array(w*h),d=fr.rgba;
+    if(fullColor){
+      for(let i=0;i<w*h;i++){
+        const a=d[i*4+3];
+        if(tr&&a<75){idx[i]=0;continue;}
+        let r=d[i*4],g=d[i*4+1],bl=d[i*4+2];
+        // מיזוג עדין (Matte) לקצוות חצי-שקופים למניעת הילה קשיחה
+        if(tr&&a<255){
+          const af=a/255;
+          r=Math.round(r*af+255*(1-af));
+          g=Math.round(g*af+255*(1-af));
+          bl=Math.round(bl*af+255*(1-af));
+        }
+        // שימוש אמיתי ב-39 גווני האפור (אינדקס 217..255) כשהפיקסל ניטרלי
+        const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);
+        if(mx-mn<14){
+          const gray=Math.round(0.299*r+0.587*g+0.114*bl);
+          idx[i]=217+Math.min(38,Math.round(gray*38/255));
+        }else{
+          idx[i]=1+Math.round(r/51)*36+Math.round(g/51)*6+Math.round(bl/51);
+        }
+      }
+    }else if(tr){
+      for(let i=0;i<w*h;i++){
+        const a=d[i*4+3];
+        idx[i]=a<60?0:Math.max(1,Math.min(31,1+Math.round((a-60)/195*30)));
+      }
+    }else{
+      // תיקון הבאג הקריטי לרקע אטום: חישוב מידת הדיו לפי הטלת RGB ולא לפי Alpha!
+      for(let i=0;i<w*h;i++){
+        const pr=d[i*4]-bg[0],pg=d[i*4+1]-bg[1],pb=d[i*4+2]-bg[2];
+        const t=Math.max(0,Math.min(1,(pr*dr+pg*dg+pb*db)/d2));
+        idx[i]=Math.round(t*31);
+      }
+    }
+
+    b.push(0x21,0xF9,4,(2<<2)|(tr?1:0));w16(Math.max(2,Math.round(fr.delay/10)));b.push(0,0);
+    b.push(0x2C,0,0,0,0);w16(w);w16(h);b.push(0,minCode);
+    const out=[];let cs=minCode+1,nc=eoi+1,mc=(1<<cs)-1,bb=0,bc=0,dict=new Map(),pre=idx[0];
+    const emit=c=>{bb|=c<<bc;bc+=cs;while(bc>=8){out.push(bb&255);bb>>=8;bc-=8;}};
+    emit(clr);
+    for(let i=1;i<idx.length;i++){
+      const k=idx[i],key=(pre<<8)|k,f=dict.get(key);
+      if(f!==undefined)pre=f;else{
+        emit(pre);
+        if(nc<4095){dict.set(key,nc++);if(nc>mc+1&&cs<12){cs++;mc=(1<<cs)-1;}}
+        else{emit(clr);dict.clear();cs=minCode+1;nc=eoi+1;mc=(1<<cs)-1;}
+        pre=k;
+      }
+    }
+    emit(pre);
+    if(nc===mc+1&&cs<12)cs++;
+    emit(eoi);
+    if(bc)out.push(bb&255);
+    for(let p=0;p<out.length;){const c=Math.min(255,out.length-p);b.push(c);for(let i=0;i<c;i++)b.push(out[p+i]);p+=c;}
+    b.push(0);
+  }
+  b.push(0x3B);
+  return new Blob([new Uint8Array(b)],{type:'image/gif'});
+}
+
+function getBounds(proc,extraRight=0,extraTop=0,extraPad=0){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  proc.forEach(s=>s.forEach(p=>{if(p.x<x0)x0=p.x;if(p.y<y0)y0=p.y;if(p.x>x1)x1=p.x;if(p.y>y1)y1=p.y;}));
+  const pad=20+S.w*2+extraPad;
+  return{x0:Math.floor(x0-pad),y0:Math.floor(y0-pad-extraTop),x1:Math.ceil(x1+pad+extraRight),y1:Math.ceil(y1+pad+extraPad/2)};
+}
+
+$('b-gif').onclick=async()=>{
+  if(!S.strokes.length)return;
+  stopAnim(true);$('b-gif').disabled=true;$('prog').classList.add('on');
+  try{
+    const {kb,useFullColor}=await generateCurrentGifBlob();
+    const a=document.createElement('a');a.href=lastGifUrl;a.download=useFullColor?'signature-3d.gif':'signature-animated.gif';a.click();
+    toast(`ה-GIF המונפש ירד (${kb} KB) ומוצג בתצוגה המקדימה!`,'ok');
+  }catch(e){console.error(e);toast('שגיאה בייצוא GIF','err');}
+  finally{$('b-gif').disabled=false;setTimeout(()=>$('prog').classList.remove('on'),600);}
+};
+
+// בניית נתיב SVG חלק (Quadratic Bezier)
+function strokeToSvgPath(s,ox,oy){
+  const f=n=>n.toFixed(2);
+  if(s.length===1)return`M${f(s[0].x-ox)} ${f(s[0].y-oy)} l0.1 0`;
+  let d=`M${f(s[0].x-ox)} ${f(s[0].y-oy)}`;
+  for(let i=1;i<s.length-1;i++){
+    const mx=(s[i].x+s[i+1].x)/2-ox,my=(s[i].y+s[i+1].y)/2-oy;
+    d+=` Q${f(s[i].x-ox)} ${f(s[i].y-oy)} ${f(mx)} ${f(my)}`;
+  }
+  const last=s[s.length-1];
+  d+=` L${f(last.x-ox)} ${f(last.y-oy)}`;
+  return d;
+}
+
+// ייצוא SVG וקטורי סטטי (תומך גם בדף 3D)
+$('b-svg').onclick=()=>{
+  if(!S.strokes.length)return;
+  const proc=process(),bnd=getBounds(proc,0,0,S.paper3d?24:0),bw=Math.max(60,bnd.x1-bnd.x0),bh=Math.max(40,bnd.y1-bnd.y0);
+  const f=n=>n.toFixed(2);
+  let parts=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}">`];
+  if(S.paper3d){
+    const baseCol=(S.bg==='transparent'||S.bg==='#ffffff')?'#ffffff':S.bg;
+    parts.push(`  <rect width="100%" height="100%" fill="#e2e8f0"/>`);
+    parts.push(`  <polygon points="20,24 ${bw-8},24 ${bw-4},${bh-4} 16,${bh-4}" fill="rgba(15,23,42,0.16)"/>`);
+    parts.push(`  <polygon points="22,14 ${bw-22},14 ${bw-14},${bh-14} 14,${bh-14}" fill="${baseCol}" stroke="#cbd5e1" stroke-width="1.5"/>`);
+  }else if(S.bg!=='transparent'){
+    parts.push(`  <rect width="100%" height="100%" fill="${S.bg}"/>`);
+  }
+  parts.push(`  <g stroke="${S.ink}" fill="none" stroke-linecap="round" stroke-linejoin="round">`);
+  proc.forEach(s=>{
+    if(s.length===1){
+      parts.push(`    <circle cx="${f(s[0].x-bnd.x0)}" cy="${f(s[0].y-bnd.y0)}" r="${f(S.w/2)}" fill="${S.ink}" stroke="none"/>`);
+      return;
+    }
+    if(S.pr==='uniform'){
+      parts.push(`    <path d="${strokeToSvgPath(s,bnd.x0,bnd.y0)}" stroke-width="${f(S.w)}"/>`);
+    }else{
+      for(let i=1;i<s.length;i++){
+        const a=s[i-1],b=s[i],lw=Math.max(0.7,S.w*(a.wf+b.wf)/2);
+        parts.push(`    <line x1="${f(a.x-bnd.x0)}" y1="${f(a.y-bnd.y0)}" x2="${f(b.x-bnd.x0)}" y2="${f(b.y-bnd.y0)}" stroke-width="${f(lw)}"/>`);
+      }
+    }
+  });
+  parts.push('  </g>','</svg>');
+  const blob=new Blob([parts.join('\n')],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='signature-vector.svg';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('קובץ SVG וקטורי ירד בהצלחה!','ok');
+};
+
+// ייצוא SVG מונפש (CSS stroke-dashoffset — חד אינסופית וקל במיוחד!)
+$('b-svg-anim').onclick=()=>{
+  if(!S.strokes.length)return;
+  const proc=process(),bnd=getBounds(proc,0,0,S.paper3d?24:0),bw=Math.max(60,bnd.x1-bnd.x0),bh=Math.max(40,bnd.y1-bnd.y0);
+  const totDur=Math.max(0.7,Math.min(3.5,(S.lastT||1500)/1000)/S.speed);
+  const cyc=totDur+S.gifPause;
+  const iter=S.gifLoop===0?'infinite':String(S.gifLoop);
+  const f=n=>n.toFixed(2);
+  let totLen=0;
+  const items=proc.map(s=>{
+    const l=Math.max(4,s[s.length-1].tot||4);
+    totLen+=l;
+    return{s,l,d:strokeToSvgPath(s,bnd.x0,bnd.y0)};
+  });
+  let css=[],els=[],acc=0;
+  items.forEach((it,idx)=>{
+    const p0=(acc/totLen)*(totDur/cyc)*100;
+    const p1=((acc+it.l)/totLen)*(totDur/cyc)*100;
+    acc+=it.l;
+    css.push(`@keyframes k${idx}{0%,${p0.toFixed(2)}%{stroke-dashoffset:${f(it.l+2)}} ${p1.toFixed(2)}%,100%{stroke-dashoffset:0}}`);
+    css.push(`.s${idx}{stroke-dasharray:${f(it.l+2)};stroke-dashoffset:${f(it.l+2)};animation:k${idx} ${cyc.toFixed(2)}s linear ${iter} forwards}`);
+    els.push(`    <path class="s${idx}" d="${it.d}" stroke-width="${f(S.w)}"/>`);
+  });
+  let parts=[`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}">`,
+    `  <style>${css.join(' ')}</style>`];
+  if(S.paper3d){
+    const baseCol=(S.bg==='transparent'||S.bg==='#ffffff')?'#ffffff':S.bg;
+    parts.push(`  <rect width="100%" height="100%" fill="#e2e8f0"/>`);
+    parts.push(`  <polygon points="20,24 ${bw-8},24 ${bw-4},${bh-4} 16,${bh-4}" fill="rgba(15,23,42,0.16)"/>`);
+    parts.push(`  <polygon points="22,14 ${bw-22},14 ${bw-14},${bh-14} 14,${bh-14}" fill="${baseCol}" stroke="#cbd5e1" stroke-width="1.5"/>`);
+  }else if(S.bg!=='transparent'){
+    parts.push(`  <rect width="100%" height="100%" fill="${S.bg}"/>`);
+  }
+  parts.push(`  <g stroke="${S.ink}" fill="none" stroke-linecap="round" stroke-linejoin="round">`,...els,'  </g>','</svg>');
+  const blob=new Blob([parts.join('\n')],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='signature-animated.svg';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast(`SVG מונפש ירד (${(blob.size/1024).toFixed(1)} KB)!`,'ok');
+};
+
+// ייצוא PNG שקוף (או עם דף 3D)
+$('b-png').onclick=()=>{
+  if(!S.strokes.length)return;
+  const proc=process(),bnd=getBounds(proc,0,0,S.paper3d?24:0),bw=Math.max(60,bnd.x1-bnd.x0),bh=Math.max(40,bnd.y1-bnd.y0);
+  const oc=document.createElement('canvas');oc.width=bw*2;oc.height=bh*2;
+  const octx=oc.getContext('2d');octx.scale(2,2);
+  if(S.paper3d){drawPaper3DCard(octx,bw,bh);}
+  else if(S.bg!=='transparent'){octx.fillStyle=S.bg;octx.fillRect(0,0,bw,bh);}
+  drawFrame(octx,proc,1,bnd.x0,bnd.y0,-1,false);
+  const a=document.createElement('a');a.href=oc.toDataURL('image/png');a.download='signature.png';a.click();
+  toast('קובץ PNG ירד בהצלחה!','ok');
+};
+
+// --- שמירה וטעינה של פרויקט JSON + Gemini AI עם Downsampling ---
+const KEY_LS='sig_pro_gemini_key',MOD_LS='sig_pro_gemini_model';
+try{
+  $('ai-key').value=localStorage.getItem(KEY_LS)||'';
+  const sm=localStorage.getItem(MOD_LS);
+  if(sm&&[...$('ai-model').options].some(o=>o.value===sm))$('ai-model').value=sm;
+}catch{}
+$('ai-key').onchange=e=>{try{localStorage.setItem(KEY_LS,e.target.value.trim());}catch{}};
+$('ai-model').onchange=e=>{try{localStorage.setItem(MOD_LS,e.target.value);}catch{}};
+
+const toJson=(compact=false)=>{
+  const src=compact?S.strokes.map(s=>rdp(s,2.2)):S.strokes;
+  return JSON.stringify({
+    v:3,
+    settings:{
+      preset:S.preset,sm:S.sm,w:S.w,sl:S.sl,pr:S.pr,ink:S.ink,bg:S.bg,
+      mode:S.mode,pts:S.pts,speed:S.speed,pen3d:S.pen3d,penType:S.penType,paper3d:S.paper3d,
+      gifLoop:S.gifLoop,gifPause:S.gifPause,gifW:S.gifW,gifFrames:S.gifFrames
+    },
+    strokes:src.map(s=>s.map(p=>p.pr!=null?[Math.round(p.x),Math.round(p.y),Math.round(p.t),p.pr]:[Math.round(p.x),Math.round(p.y),Math.round(p.t)]))
+  });
+};
+
+const loadJson=(txt,silent=false)=>{
+  const p=JSON.parse(txt.replace(/```json|```/gi,'').trim());
+  const arr=Array.isArray(p)?p:p.strokes;
+  if(!Array.isArray(arr))throw 0;
+  if(p.settings){
+    const st=p.settings;
+    if(st.preset)applyPreset(st.preset);
+    if(st.sm!=null){S.sm=st.sm;$('s-smooth').value=st.sm;$('v-smooth').textContent=st.sm+'%';}
+    if(st.w!=null){S.w=st.w;$('s-width').value=st.w;$('v-width').textContent=st.w+'px';}
+    if(st.sl!=null){S.sl=st.sl;$('s-slant').value=st.sl;$('v-slant').textContent=st.sl+'°';}
+    if(st.pr){S.pr=st.pr;$('s-prof').value=st.pr;}
+    if(st.ink)setInk(st.ink);
+    if(st.bg)setBg(st.bg);
+    if(st.mode){S.mode=st.mode;$('anim-mode').value=st.mode;$('pts-wrap').style.display=(st.mode==='multi'||st.mode==='bidir')?'flex':'none';}
+    if(st.pts){S.pts=st.pts;syncPtsUI();}
+    if(st.speed){S.speed=st.speed;$('s-speed').value=st.speed;$('v-speed').textContent=st.speed+'x';}
+    if(st.pen3d!=null){S.pen3d=st.pen3d;$('c-pen3d').checked=st.pen3d;$('pen-type-wrap').style.display=st.pen3d?'flex':'none';}
+    if(st.penType){S.penType=st.penType;$('s-pentype').value=st.penType;}
+    if(st.paper3d!=null){S.paper3d=st.paper3d;$('c-paper3d').checked=st.paper3d;$('stage-wrap').classList.toggle('paper3d',st.paper3d);}
+    if(st.gifLoop!=null){S.gifLoop=st.gifLoop;$('s-loop').value=st.gifLoop;}
+    if(st.gifPause!=null){S.gifPause=st.gifPause;$('s-pause').value=st.gifPause;$('v-pause').textContent=st.gifPause.toFixed(1)+'s';}
+    if(st.gifW!=null){S.gifW=st.gifW;$('s-gifw').value=st.gifW;}
+    if(st.gifFrames!=null){S.gifFrames=st.gifFrames;$('s-frames').value=st.gifFrames;$('v-frames').textContent=st.gifFrames;}
+  }
+  let rt=0;
+  if(!silent)pushUndo();
+  S.strokes=arr.map(s=>{
+    const o=s.map((pt,i)=>Array.isArray(pt)
+      ?{x:+pt[0],y:+pt[1],t:pt[2]!=null?+pt[2]:rt+i*20,pr:pt[3]!=null?+pt[3]:null}
+      :{x:+pt.x,y:+pt.y,t:pt.t!=null?+pt.t:rt+i*20,pr:pt.pr!=null?+pt.pr:null});
+    if(o.length)rt=o[o.length-1].t+100;return o;
+  });
+  recalcT();stopAnim(true);autoSave();
+};
+
+$('b-save-file').onclick=()=>{
+  const blob=new Blob([toJson()],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='signature-project.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('קובץ הפרויקט (JSON) נשמר!','ok');
+};
+
+$('f-proj').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{try{loadJson(ev.target.result);toast('הפרויקט נטען בהצלחה!','ok');}catch{toast('קובץ JSON לא תקין','err');}};
+  r.readAsText(f);e.target.value='';
+};
+
+$('b-copy').onclick=async()=>{
+  const ok=await copyText(toJson());
+  toast(ok?'ה-JSON הועתק!':'שגיאה בהעתקה',ok?'ok':'err');
+};
+$('b-load-tog').onclick=()=>{$('json-box').style.display=$('json-box').style.display==='flex'?'none':'flex';};
+$('b-load-go').onclick=()=>{try{loadJson($('json-in').value);$('json-box').style.display='none';$('json-in').value='';toast('נטען בהצלחה!','ok');}catch{toast('JSON לא תקין','err');}};
+
+$('b-ai').onclick=async()=>{
+  const key=$('ai-key').value.trim();if(!key){toast('הכנס מפתח Gemini API','err');return;}
+  try{localStorage.setItem(KEY_LS,key);}catch{}
+  const msg=$('ai-msg').value.trim()||'עגל את הקווים בצורה טבעית, נקה רעידות ושפר זרימה';
+  $('b-ai').disabled=true;$('b-ai').textContent='⏳ מתקן...';
+  const model=$('ai-model').value||'gemini-3.5-flash-lite';
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        contents:[{parts:[{text:`Refine this 900x360 signature JSON per request: "${msg}". Return ONLY raw valid JSON {"v":3,"strokes":[[[x,y,t],...]]} with no markdown.\n${toJson(true)}`}]}],
+        generationConfig:{responseMimeType:'application/json'}
+      })
+    });
+    const data=await res.json();
+    const out=data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if(!out)throw new Error(data.error?.message||'תגובה ריקה');
+    loadJson(out);toast('תוקן אוטומטית ע"י Gemini! (אפשר לבטל ב-Ctrl+Z)','ok');
+  }catch(e){toast('שגיאה: '+e.message,'err');}
+  finally{$('b-ai').disabled=false;$('b-ai').textContent='🚀 שלח לג\'מיני ותקן אוטומטית';}
+};
+
+
+// --- סיור הדרכה אינטראקטיבי (נפתח בכניסה ראשונה וזמין תמיד מכפתור "הדרכה") ---
+const TOUR_LS='sig_pro_tour_done_v3';
+const TOUR_STEPS=[
+  {
+    sel:null,
+    title:'👋 ברוכים הבאים לסטודיו חתימה מונפשת PRO 3D',
+    desc:'כאן תוכלו ליצור חתימה מונפשת למייל (GIF), קובץ SVG וקטורי או PNG שקוף — עם עט תלת-ממדי, דף 3D ובונה חתימת מייל. בואו נעבור במהירות על כל הכפתורים (אפשר לדלג בכל רגע ולפתוח שוב מכפתור "❓ הדרכה" למעלה).'
+  },
+  {
+    sel:'#stage-wrap',
+    title:'✍️ לוח החתימה',
+    desc:'חתמו כאן ישירות עם העכבר, מסך מגע או עט סטיילוס (המערכת מזהה גם לחץ עט אמיתי בטאבלטים). הקו המקווקו עוזר לשמור על יישור החתימה.'
+  },
+  {
+    sel:'#tour-tools',
+    title:'🛠️ כלי ציור, מחיקה ומרכוז',
+    desc:'"✏️ ציור" לחתימה, "🧹 מחק קו" למחיקת קו בודד בלחיצה, "🎯 מרכז" למרכוז והתאמת גודל אוטומטית ללוח, "↩️/↪️" לביטול וחזרה (Ctrl+Z / Ctrl+Y), ו-"🗑️ נקה" לאיפוס הלוח.'
+  },
+  {
+    sel:'#tour-scan-play',
+    title:'📷 העלאת סריקה והפעלת הנפשה',
+    desc:'"📷 העלה סריקה" מאפשר לצלם חתימה מדף, לנקות אבק, לחתוך ידנית ולהפוך לנייר העתקה שקוף או להמרה אוטומטית לקווים. "▶️ הפעל הנפשה" (או מקש Space) מציג תצוגה חיה של ההנפשה.'
+  },
+  {
+    sel:'#tour-colors',
+    title:'🎨 צבעי דיו ורקע',
+    desc:'בחרו צבע דיו מוכן או מותאם אישית, ואת סוג הרקע: שקוף (אידיאלי למייל ולאתרים), לבן, קרם, כהה או כל צבע אחר.'
+  },
+  {
+    sel:'#tour-scrub',
+    title:'🎞️ ציר זמן וסדר קווים',
+    desc:'גררו את ציר הזמן כדי לעצור ולבדוק כל פריים בהנפשה עם העט התלת-ממדי. כשיש יותר מקו אחד, נפתח מתחת גם מנהל סדר קווים שמאפשר להקדים, לאחר או להפוך כיוון של כל קו.'
+  },
+  {
+    sel:'#tour-presets',
+    title:'✨ 10 סגנונות קליגרפיים מוכנים',
+    desc:'לחיצה אחת משנה מיד את סגנון החתימה (עט נובע, קליגרפי חד, מעוגל זורם, נטוי אלגנטי ועוד) בלי למחוק את הקווים שציירתם.'
+  },
+  {
+    sel:'#tour-anim',
+    title:'🎬 עט 3D, דף 3D ואופן ההנפשה',
+    desc:'הפעילו עט 3D (נובע, כדורי, טוש או נוצה) ודף/קלף 3D שנכלל גם בייצוא. ניתן לבחור 5 סגנונות הנפשה (קו אחר קו, במקביל, צמיחה מכמה נקודות ועוד) ולכוון מהירות.'
+  },
+  {
+    sel:'#tour-style',
+    title:'🎛️ עיצוב קו והחלקה',
+    desc:'כווננו את פרופיל העובי (טבעי, קליגרפי, מברשת או לחץ סטיילוס), רמת החלקה לניקוי רעידות עכבר, עובי קו והטיה (Slant).'
+  },
+  {
+    sel:'#tour-export',
+    title:'💾 ייצוא למייל (GIF / SVG / PNG) ו-Gemini AI',
+    desc:'קבעו מספר חזרות (פעם אחת ועצירה או לופ אינסופי), רוחב למייל, השהיה ופריימים — וקבלו תצוגה מקדימה עם משקל הקובץ ב-KB. אפשר גם לייצא SVG מונפש/סטטי, PNG, לשמור/לטעון פרויקט JSON, או לתקן קווים אוטומטית עם Gemini AI.'
+  },
+  {
+    sel:'#tour-mail',
+    title:'📧 בונה חתימת מייל ל-Gmail ו-Outlook',
+    desc:'הזינו שם, תפקיד, טלפון ואתר כדי לראות תצוגה מקדימה חיה של חתימת המייל שלכם, ולחצו "📋 העתק HTML למייל" להעתקת קוד מוכן. תמיד אפשר לפתוח את המדריך שוב דרך כפתור "❓ הדרכה" למעלה!'
+  }
+];
+
+let tourIdx=-1;
+const tourBg=$('tour-bg'),tourSpot=$('tour-spot'),tourPop=$('tour-pop');
+
+function positionTour(){
+  if(tourIdx<0)return;
+  const st=TOUR_STEPS[tourIdx];
+  const el=st.sel?document.querySelector(st.sel):null;
+  const vw=window.innerWidth,vh=window.innerHeight;
+  if(!el){
+    tourSpot.classList.remove('on');
+    tourBg.classList.add('on');
+    tourPop.style.top=Math.max(16,Math.round((vh-tourPop.offsetHeight)/2))+'px';
+    tourPop.style.left=Math.max(12,Math.round((vw-tourPop.offsetWidth)/2))+'px';
+    return;
+  }
+  tourBg.classList.remove('on');
+  const r=el.getBoundingClientRect(),pad=6;
+  const top=Math.max(4,r.top-pad),left=Math.max(4,r.left-pad);
+  const w=Math.min(vw-8,r.width+pad*2),h=Math.min(vh-8,r.height+pad*2);
+  tourSpot.style.top=top+'px';tourSpot.style.left=left+'px';
+  tourSpot.style.width=w+'px';tourSpot.style.height=h+'px';
+  tourSpot.classList.add('on');
+
+  const pw=tourPop.offsetWidth||340,ph=tourPop.offsetHeight||190;
+  let pt=r.bottom+14;
+  if(pt+ph>vh-12)pt=r.top-ph-14;
+  if(pt<12)pt=Math.max(12,Math.min(vh-ph-12,Math.round((vh-ph)/2)));
+  let pl=r.left+(r.width-pw)/2;
+  pl=Math.max(12,Math.min(vw-pw-12,pl));
+  tourPop.style.top=Math.round(pt)+'px';
+  tourPop.style.left=Math.round(pl)+'px';
+}
+
+function showTourStep(idx){
+  tourIdx=idx;
+  const st=TOUR_STEPS[idx],tot=TOUR_STEPS.length;
+  $('tour-step-pill').textContent=`שלב ${idx+1} מתוך ${tot}`;
+  $('tour-prog-bar').style.width=Math.round(((idx+1)/tot)*100)+'%';
+  $('tour-title').textContent=st.title;
+  $('tour-desc').textContent=st.desc;
+  $('tour-prev').disabled=idx===0;
+  $('tour-next').textContent=idx===tot-1?'סיום ✓':(idx===0?'התחל סיור ←':'הבא ←');
+  tourPop.classList.add('on');
+  const el=st.sel?document.querySelector(st.sel):null;
+  if(el){
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+    positionTour();
+    setTimeout(positionTour,280);
+  }else{
+    positionTour();
+  }
+}
+
+function closeTour(markDone=true){
+  tourIdx=-1;
+  tourBg.classList.remove('on');
+  tourSpot.classList.remove('on');
+  tourPop.classList.remove('on');
+  if(markDone){try{localStorage.setItem(TOUR_LS,'1');}catch{}}
+}
+
+function startTour(){showTourStep(0);}
+$('b-tour').onclick=()=>startTour();
+$('tour-skip').onclick=()=>closeTour(true);
+$('tour-skip-x').onclick=()=>closeTour(true);
+$('tour-prev').onclick=()=>{if(tourIdx>0)showTourStep(tourIdx-1);};
+$('tour-next').onclick=()=>{if(tourIdx<TOUR_STEPS.length-1)showTourStep(tourIdx+1);else closeTour(true);};
+window.addEventListener('resize',positionTour);
+window.addEventListener('scroll',positionTour,true);
+document.addEventListener('keydown',e=>{
+  if(tourIdx<0)return;
+  if(e.key==='Escape'){e.preventDefault();closeTour(true);}
+  else if(e.key==='ArrowLeft'){e.preventDefault();$('tour-next').click();}
+  else if(e.key==='ArrowRight'){e.preventDefault();$('tour-prev').click();}
+});
+
+try{
+  const saved=localStorage.getItem(LS_AUTO)||localStorage.getItem(LS_LEGACY);
+  if(saved)loadJson(saved,true);
+}catch{}
+render();
+try{if(!localStorage.getItem(TOUR_LS))setTimeout(startTour,350);}catch{}
+})();
+</script>
+</body>
+</html>
