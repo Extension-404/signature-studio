@@ -209,8 +209,8 @@ async function handleCreateCard(req, res) {
     return sendJson(res, 200, {
       ok: true,
       id,
-      cardPath: `/card/${id}`,
-      gifPath: `/sig/${id}.gif`,
+      cardPath: `/s/${id}`,
+      gifPath: `/g/${id}.gif`,
       sizeKb: Number((gifBuf.length / 1024).toFixed(1))
     });
   } catch (err) {
@@ -302,7 +302,7 @@ h1{font-size:1.4rem;color:#0f172a;font-weight:800}
 <body>
   <main class="card">
     <div class="sig-wrap">
-      <img src="/sig/${id}.gif" alt="חתימה מונפשת של ${nm}">
+      <img src="/g/${id}.gif" alt="חתימה מונפשת של ${nm}">
     </div>
     <div class="body">
       <h1>${nm}</h1>
@@ -344,14 +344,14 @@ const server = http.createServer((req, res) => {
     });
   }
 
-  if (req.method === 'POST' && urlPath === '/api/create-card') {
+  if (req.method === 'POST' && urlPath === '/api/save-sig') {
     return handleCreateCard(req, res);
   }
 
-  const gifMatch = req.method === 'GET' && urlPath.match(/^\/sig\/([a-f0-9]{16})\.gif$/);
+  const gifMatch = req.method === 'GET' && urlPath.match(/^\/g\/([a-f0-9]{16})\.gif$/);
   if (gifMatch) return handleServeGif(res, gifMatch[1]);
 
-  const cardMatch = req.method === 'GET' && urlPath.match(/^\/card\/([a-f0-9]{16})$/);
+  const cardMatch = req.method === 'GET' && urlPath.match(/^\/s\/([a-f0-9]{16})$/);
   if (cardMatch) return handleServeCard(res, cardMatch[1]);
 
   if (req.method === 'GET' && (urlPath === '/' || urlPath === '/index.html')) {

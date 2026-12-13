@@ -991,7 +991,7 @@ $('b-cloud-card').onclick=async()=>{
       fr.readAsDataURL(blob);
     });
     const base=API_BASE||location.origin;
-    const resp=await fetch(base+'/api/create-card',{
+    const resp=await fetch(base+'/api/save-sig',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         gifBase64:b64,
