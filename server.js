@@ -8,19 +8,19 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT) || 3000;
 const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
 const GITHUB_OWNER = (process.env.GITHUB_OWNER || '').trim();
-const GITHUB_REPO = (process.env.GITHUB_REPO || '').trim(); // מומלץ: ריפו Private נפרד לכרטיסים!
+const GITHUB_REPO = (process.env.GITHUB_REPO || '').trim();
 const GITHUB_BRANCH = (process.env.GITHUB_BRANCH || 'main').trim();
 const GITHUB_DIR = (process.env.GITHUB_DIR || 'cards').replace(/^\/+|\/+$/g, '');
 const ALLOWED_ORIGIN = (process.env.ALLOWED_ORIGIN || '*').trim();
 
-const MAX_GIF_BYTES = 600 * 1024; // 600 KB
+const MAX_GIF_BYTES = 600 * 1024;
 const MAX_BODY_BYTES = 950 * 1024;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_UPLOADS = 10;
 
 const INDEX_PATH = path.join(__dirname, 'public', 'index.html');
 const ipHits = new Map();
-const memCache = new Map(); // Cache מהיר בזיכרון לחיסכון בקריאות GitHub API
+const memCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000;
 
 function cacheSet(key, val) {
@@ -71,6 +71,17 @@ function sanitizeText(s, maxLen) {
   return String(s || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, maxLen);
 }
 
+function sanitizeHex(s, fallback) {
+  return /^#[0-9a-fA-F]{6}$/.test(String(s || '').trim()) ? String(s).trim() : fallback;
+}
+
+function isDarkHex(hex) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) < 145;
+}
+
 function buildSafeWebHref(raw) {
   const w = sanitizeText(raw, 160);
   if (!w) return '';
@@ -86,6 +97,99 @@ function buildWhatsappHref(phone) {
   if (digits.startsWith('0') && digits.length >= 9) return `https://wa.me/972${digits.slice(1)}`;
   if (digits.length >= 9) return `https://wa.me/${digits}`;
   return '';
+}
+
+function resolveTheme(meta) {
+  const th = meta.theme || 'luxury-gold';
+  const presets = {
+    'luxury-gold': {
+      pageBg: 'radial-gradient(circle at top,#27221a 0%,#09090b 65%)',
+      cardBg: 'linear-gradient(160deg,#18181b 0%,#09090b 100%)',
+      border: 'rgba(212,175,55,0.55)',
+      glow: '0 26px 70px rgba(0,0,0,0.65), 0 0 36px rgba(212,175,55,0.14)',
+      title: '#faf5e4',
+      role: '#d6c79c',
+      acc: '#d4af37',
+      accText: '#111114',
+      accGrad: 'linear-gradient(135deg,#f3d77a 0%,#d4af37 50%,#b38728 100%)',
+      secBg: 'rgba(255,255,255,0.06)',
+      secTxt: '#f8fafc',
+      secBdr: 'rgba(212,175,55,0.32)',
+      footBg: 'rgba(0,0,0,0.35)',
+      footTxt: '#a1a1aa'
+    },
+    'royal-navy': {
+      pageBg: 'radial-gradient(circle at top,#172554 0%,#020617 70%)',
+      cardBg: 'linear-gradient(160deg,#0f172a 0%,#020617 100%)',
+      border: 'rgba(148,163,184,0.45)',
+      glow: '0 26px 70px rgba(0,0,0,0.6), 0 0 36px rgba(59,130,246,0.18)',
+      title: '#f8fafc',
+      role: '#93c5fd',
+      acc: '#60a5fa',
+      accText: '#020617',
+      accGrad: 'linear-gradient(135deg,#93c5fd 0%,#3b82f6 55%,#1d4ed8 100%)',
+      secBg: 'rgba(255,255,255,0.06)',
+      secTxt: '#f1f5f9',
+      secBdr: 'rgba(148,163,184,0.28)',
+      footBg: 'rgba(0,0,0,0.3)',
+      footTxt: '#94a3b8'
+    },
+    'marble-gold': {
+      pageBg: 'radial-gradient(circle at top,#f8f5ee 0%,#e7e2d5 100%)',
+      cardBg: 'linear-gradient(160deg,#ffffff 0%,#faf8f4 100%)',
+      border: 'rgba(184,134,11,0.45)',
+      glow: '0 22px 55px rgba(15,23,42,0.14)',
+      title: '#111827',
+      role: '#6b7280',
+      acc: '#b8860b',
+      accText: '#ffffff',
+      accGrad: 'linear-gradient(135deg,#d4af37 0%,#b8860b 100%)',
+      secBg: '#f8f6f0',
+      secTxt: '#1f2937',
+      secBdr: 'rgba(184,134,11,0.3)',
+      footBg: '#f5f2ea',
+      footTxt: '#6b7280'
+    },
+    'emerald-dark': {
+      pageBg: 'radial-gradient(circle at top,#064e3b 0%,#022c22 70%)',
+      cardBg: 'linear-gradient(160deg,#063b2d 0%,#021f18 100%)',
+      border: 'rgba(212,175,55,0.5)',
+      glow: '0 26px 70px rgba(0,0,0,0.55), 0 0 36px rgba(16,185,129,0.16)',
+      title: '#f0fdf4',
+      role: '#a7f3d0',
+      acc: '#d4af37',
+      accText: '#022c22',
+      accGrad: 'linear-gradient(135deg,#f3d77a 0%,#d4af37 55%,#b38728 100%)',
+      secBg: 'rgba(255,255,255,0.07)',
+      secTxt: '#ecfdf5',
+      secBdr: 'rgba(212,175,55,0.32)',
+      footBg: 'rgba(0,0,0,0.28)',
+      footTxt: '#86efac'
+    }
+  };
+  if (th === 'custom') {
+    const bg = sanitizeHex(meta.cardBg, '#111114');
+    const acc = sanitizeHex(meta.accentColor, '#d4af37');
+    const dark = isDarkHex(bg);
+    const accDark = isDarkHex(acc);
+    return {
+      pageBg: dark ? `radial-gradient(circle at top,${bg} 0%,#050507 85%)` : 'radial-gradient(circle at top,#f8fafc 0%,#e2e8f0 100%)',
+      cardBg: bg,
+      border: acc,
+      glow: '0 24px 60px rgba(0,0,0,0.35)',
+      title: dark ? '#f8fafc' : '#0f172a',
+      role: dark ? '#cbd5e1' : '#475569',
+      acc,
+      accText: accDark ? '#ffffff' : '#0f172a',
+      accGrad: acc,
+      secBg: dark ? 'rgba(255,255,255,0.07)' : '#f8fafc',
+      secTxt: dark ? '#f8fafc' : '#0f172a',
+      secBdr: acc,
+      footBg: dark ? 'rgba(0,0,0,0.28)' : '#f8fafc',
+      footTxt: dark ? '#94a3b8' : '#64748b'
+    };
+  }
+  return presets[th] || presets['luxury-gold'];
 }
 
 function sendJson(res, status, obj) {
@@ -190,13 +294,18 @@ async function handleCreateCard(req, res) {
     return sendJson(res, 400, { error: 'הקובץ שנשלח אינו GIF תקין' });
   }
 
-  const id = crypto.randomBytes(8).toString('hex'); // 16 תווים אקראיים בלתי-ניתנים לניחוש
+  const allowedThemes = new Set(['luxury-gold', 'royal-navy', 'marble-gold', 'emerald-dark', 'custom']);
+  const id = crypto.randomBytes(8).toString('hex');
   const meta = {
     id,
     name: sanitizeText(parsed.name || 'כרטיס ביקור', 80),
     role: sanitizeText(parsed.role || '', 100),
     phone: sanitizeText(parsed.phone || '', 40),
     web: sanitizeText(parsed.web || '', 160),
+    theme: allowedThemes.has(parsed.theme) ? parsed.theme : 'luxury-gold',
+    cardBg: sanitizeHex(parsed.cardBg, '#111114'),
+    accentColor: sanitizeHex(parsed.accentColor, '#d4af37'),
+    ctaText: sanitizeText(parsed.ctaText || 'ליצירת קשר', 40),
     createdAt: new Date().toISOString()
   };
   const metaBuf = Buffer.from(JSON.stringify(meta), 'utf8');
@@ -263,6 +372,7 @@ async function handleServeCard(res, id) {
     return res.end('<!DOCTYPE html><html lang="he" dir="rtl"><body style="font-family:sans-serif;text-align:center;padding:50px"><h2>כרטיס הביקור לא נמצא</h2></body></html>');
   }
 
+  const t = resolveTheme(meta);
   const nm = escapeHtml(meta.name);
   const rl = escapeHtml(meta.role);
   const ph = escapeHtml(meta.phone);
@@ -272,45 +382,63 @@ async function handleServeCard(res, id) {
   const webHref = buildSafeWebHref(meta.web);
   const isMail = webHref.startsWith('mailto:');
 
+  // יצירת קובץ vCard לשמירה מהירה באנשי הקשר בטלפון
+  const vcfLines = [
+    'BEGIN:VCARD',
+    'VERSION:3.0',
+    `FN:${meta.name}`,
+    meta.role ? `TITLE:${meta.role}` : '',
+    meta.phone ? `TEL;TYPE=CELL:${meta.phone}` : '',
+    webHref ? (isMail ? `EMAIL:${meta.web}` : `URL:${webHref}`) : '',
+    'END:VCARD'
+  ].filter(Boolean).join('\r\n');
+  const vcfUri = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(vcfLines);
+
   const html = `<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${nm} — כרטיס ביקור דיגיטלי</title>
+<title>${nm} — ליצירת קשר</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#0f172a}
-.card{background:#fff;width:100%;max-width:440px;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center}
-.sig-wrap{background:#f8fafc;padding:26px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;min-height:140px}
-.sig-wrap img{max-width:100%;max-height:140px;object-fit:contain;display:block}
-.body{padding:24px 22px 26px;display:flex;flex-direction:column;gap:8px}
-h1{font-size:1.4rem;color:#0f172a;font-weight:800}
-.role{font-size:.95rem;color:#475569;font-weight:600}
-.actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;text-decoration:none;font-weight:700;font-size:.92rem;transition:.15s}
-.btn.web{background:#4f46e5;color:#fff}
-.btn.web:hover{background:#4338ca}
-.btn.tel{background:#0f172a;color:#fff}
-.btn.tel:hover{background:#1e293b}
-.btn.wa{background:#059669;color:#fff}
-.btn.wa:hover{background:#047857}
-.foot{padding:12px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:.75rem;color:#64748b}
-.foot a{color:#4f46e5;text-decoration:none;font-weight:600}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:${t.pageBg};color:${t.title}}
+.card{background:${t.cardBg};width:100%;max-width:440px;border-radius:22px;border:1.5px solid ${t.border};overflow:hidden;box-shadow:${t.glow};text-align:center;position:relative}
+.top-accent{height:4px;width:100%;background:${t.accGrad}}
+.sig-wrap{padding:26px 22px 18px;display:flex;align-items:center;justify-content:center}
+.sig-frame{background:#ffffff;border-radius:14px;padding:16px 20px;width:100%;min-height:120px;display:flex;align-items:center;justify-content:center;border:1px solid ${t.border};box-shadow:inset 0 1px 4px rgba(0,0,0,0.06)}
+.sig-frame img{max-width:100%;max-height:132px;object-fit:contain;display:block}
+.divider{width:64px;height:2px;margin:2px auto 14px;background:${t.accGrad};border-radius:99px}
+.body{padding:6px 24px 26px;display:flex;flex-direction:column;gap:6px}
+h1{font-size:1.5rem;color:${t.title};font-weight:800;letter-spacing:-.01em}
+.role{font-size:.95rem;color:${t.role};font-weight:600}
+.actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:12px;text-decoration:none;font-weight:700;font-size:.92rem;transition:transform .14s,opacity .14s}
+.btn:hover{transform:translateY(-1px);opacity:.94}
+.btn.pri{background:${t.accGrad};color:${t.accText};box-shadow:0 6px 18px rgba(0,0,0,0.22)}
+.btn.sec{background:${t.secBg};color:${t.secTxt};border:1px solid ${t.secBdr}}
+.btn.wa{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.foot{padding:12px;background:${t.footBg};border-top:1px solid ${t.secBdr};font-size:.75rem;color:${t.footTxt}}
+.foot a{color:${t.acc};text-decoration:none;font-weight:700}
 </style>
 </head>
 <body>
   <main class="card">
+    <div class="top-accent"></div>
     <div class="sig-wrap">
-      <img src="/g/${id}.gif" alt="חתימה מונפשת של ${nm}">
+      <div class="sig-frame">
+        <img src="/g/${id}.gif" alt="חתימה מונפשת של ${nm}">
+      </div>
     </div>
+    <div class="divider"></div>
     <div class="body">
       <h1>${nm}</h1>
       ${rl ? `<div class="role">${rl}</div>` : ''}
       <div class="actions">
-        ${webHref ? `<a class="btn web" href="${escapeHtml(webHref)}" ${isMail ? '' : 'target="_blank" rel="noopener noreferrer"'}>${isMail ? '✉️ שלח מייל' : '🌐 כניסה לאתר'} — ${wb}</a>` : ''}
-        ${telHref ? `<a class="btn tel" href="${escapeHtml(telHref)}">📞 התקשר — ${ph}</a>` : ''}
+        ${webHref ? `<a class="btn pri" href="${escapeHtml(webHref)}" ${isMail ? '' : 'target="_blank" rel="noopener noreferrer"'}>${isMail ? '✉️ שלח מייל' : '🌐 כניסה לאתר'} — ${wb}</a>` : ''}
+        ${telHref ? `<a class="btn sec" href="${escapeHtml(telHref)}">📞 התקשר — ${ph}</a>` : ''}
         ${waHref ? `<a class="btn wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">💬 שלח הודעת וואטסאפ</a>` : ''}
+        <a class="btn sec" href="${vcfUri}" download="contact.vcf">💾 שמור באנשי הקשר</a>
       </div>
     </div>
     <div class="foot">נוצר באמצעות <a href="/">סטודיו חתימה מונפשת PRO 3D</a></div>
