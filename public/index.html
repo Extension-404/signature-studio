@@ -241,14 +241,21 @@ details summary{cursor:pointer;font-weight:700;font-size:.84rem;color:var(--pri)
             <div id="mp-meta" class="mail-prev-meta">050-0000000 • example.co.il</div>
           </div>
         </div>
-        <div class="grid3">
-          <button id="b-cloud-card" class="btn ok" disabled title="מעלה את ה-GIF לשרת ומחזיר קישור קבוע להטמעה במייל">☁️ צור קישור אוטומטי</button>
-          <button id="b-copy-rich" class="btn pri" disabled title="העתקה מעוצבת להדבקה ישירה ב-Ctrl+V לתוך Gmail">📋 העתק ל-Gmail</button>
-          <button id="b-card-gif" class="btn" disabled title="מוריד את כל כרטיס הביקור כקובץ GIF מונפש אחד">🪪 הורד כרטיס GIF</button>
+        <div class="grid2">
+          <button id="b-cloud-card" class="btn ok" disabled title="שומר באופן מאובטח בריפו פרטי ומחזיר קישור אישי לכרטיס הביקור המלא (כולל לחיצה על האתר והטלפון)">🔐 צור קישור מאובטח לכרטיס</button>
+          <button id="b-card-gif" class="btn" disabled title="מוריד את כל כרטיס הביקור כקובץ GIF מונפש אחד למחשב בלי שמירה בענן">🪪 הורד כרטיס GIF למחשב</button>
         </div>
-        <div id="cloud-url-row" class="row" style="display:none;background:#ecfdf5;border:1px solid #a7f3d0;padding:8px 10px;border-radius:8px;justify-content:space-between">
-          <input type="text" id="cloud-url-in" readonly style="flex:1;direction:ltr;font-size:.76rem;background:#fff">
-          <button id="b-copy-mail" class="btn sm pri" disabled>📋 העתק HTML</button>
+        <div id="cloud-url-row" style="display:none;flex-direction:column;gap:8px;background:#ecfdf5;border:1px solid #a7f3d0;padding:10px;border-radius:8px">
+          <div style="font-size:.76rem;font-weight:700;color:#065f46">🔐 קישור אישי לכרטיס הביקור המלא (כולל חתימה מונפשת וקישור לחיץ לאתר/טלפון):</div>
+          <div class="row" style="justify-content:space-between">
+            <input type="text" id="cloud-url-in" readonly style="flex:1;direction:ltr;font-size:.78rem;background:#fff">
+            <button id="b-copy-card-link" class="btn sm pri">📋 העתק קישור</button>
+            <a id="b-open-card" class="btn sm ok" href="#tour-mail" target="_blank" rel="noopener noreferrer" style="text-decoration:none">👁️ פתח כרטיס</a>
+          </div>
+          <div class="row" style="justify-content:space-between;font-size:.74rem;color:#047857">
+            <span>קישור ישיר לתמונת ה-GIF למייל:</span>
+            <button id="b-copy-gif-link" class="btn sm">📋 העתק קישור GIF</button>
+          </div>
         </div>
       </div>
     </section>
@@ -882,53 +889,16 @@ function updateMailPreview(){
 }
 ['m-name','m-role','m-phone','m-web'].forEach(id=>$(id).oninput=()=>updateMailPreview());
 
-function buildMailHtml(imgSrc){
-  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-  const nm=esc($('m-name').value.trim()||'שם מלא');
-  const rl=esc($('m-role').value.trim());
-  const ph=esc($('m-phone').value.trim());
-  const wb=esc($('m-web').value.trim());
-  const webLink=wb?(wb.includes('@')?`<a href="mailto:${wb}" style="color:#4f46e5;text-decoration:none">${wb}</a>`:`<a href="${/^https?:/i.test(wb)?wb:'https://'+wb}" style="color:#4f46e5;text-decoration:none">${wb}</a>`):'';
-  const phLink=ph?`<a href="tel:${ph.replace(/[^+\d]/g,'')}" style="color:#334155;text-decoration:none">${ph}</a>`:'';
-  const meta=[phLink,webLink].filter(Boolean).join(' &bull; ');
-  return `<table dir="rtl" cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;border-collapse:collapse"><tr><td style="padding-left:14px;vertical-align:middle"><img src="${imgSrc}" alt="${nm}" width="180" style="display:block;border:0;max-width:180px;height:auto"></td><td style="border-right:3px solid #4f46e5;padding-right:12px;vertical-align:middle"><div style="font-size:15px;font-weight:700;color:#0f172a">${nm}</div>${rl?`<div style="font-size:12px;color:#475569">${rl}</div>`:''}${meta?`<div style="font-size:12px;color:#334155;margin-top:4px">${meta}</div>`:''}</td></tr></table>`;
-}
-
-async function copyRichHtml(html){
-  try{
-    if(navigator.clipboard&&window.ClipboardItem){
-      const item=new ClipboardItem({
-        'text/html':new Blob([html],{type:'text/html'}),
-        'text/plain':new Blob([html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()],{type:'text/plain'})
-      });
-      await navigator.clipboard.write([item]);
-      return true;
-    }
-  }catch{}
-  try{
-    const d=document.createElement('div');
-    d.style.position='fixed';d.style.left='-9999px';d.innerHTML=html;
-    document.body.appendChild(d);
-    const rng=document.createRange();rng.selectNodeContents(d);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(rng);
-    const ok=document.execCommand('copy');
-    sel.removeAllRanges();document.body.removeChild(d);
-    return ok;
-  }catch{return false;}
-}
-
-$('b-copy-mail').onclick=async()=>{
-  if(!S.strokes.length)return;
-  const html=buildMailHtml(hostedGifUrl||'SIGNATURE_GIF_URL_HERE');
-  const ok=await copyText(html);
-  toast(ok?(hostedGifUrl?'קוד ה-HTML עם הקישור הקבוע הועתק!':'קוד HTML הועתק (החלף SIGNATURE_GIF_URL_HERE)'):'שגיאה בהעתקה',ok?'ok':'err');
+let hostedCardUrl='';
+$('b-copy-card-link').onclick=async()=>{
+  if(!hostedCardUrl)return;
+  const ok=await copyText(hostedCardUrl);
+  toast(ok?'הקישור המאובטח לכרטיס הביקור הועתק!':'שגיאה בהעתקה',ok?'ok':'err');
 };
-
-$('b-copy-rich').onclick=async()=>{
-  if(!S.strokes.length)return;
-  const srcUrl=hostedGifUrl||$('mail-sig-img').src||'SIGNATURE_GIF_URL_HERE';
-  const ok=await copyRichHtml(buildMailHtml(srcUrl));
-  toast(ok?(hostedGifUrl?'כרטיס הביקור המונפש הועתק! הדבק ישירות ב-Gmail (Ctrl+V)':'הכרטיס הועתק ל-Gmail (Ctrl+V)! להנפשה לחץ קודם "צור קישור אוטומטי" או הוסף את ה-GIF בתמונה'):'שגיאה בהעתקה',ok?'ok':'err');
+$('b-copy-gif-link').onclick=async()=>{
+  if(!hostedGifUrl)return;
+  const ok=await copyText(hostedGifUrl);
+  toast(ok?'הקישור הישיר לתמונת ה-GIF הועתק!':'שגיאה בהעתקה',ok?'ok':'err');
 };
 
 async function generateCurrentGifBlob(){
@@ -981,24 +951,33 @@ $('b-cloud-card').onclick=async()=>{
       fr.onerror=rej;
       fr.readAsDataURL(blob);
     });
-    const resp=await fetch((API_BASE||'')+'/api/upload-gif',{
+    const base=API_BASE||location.origin;
+    const resp=await fetch(base+'/api/create-card',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({gifBase64:b64})
+      body:JSON.stringify({
+        gifBase64:b64,
+        name:$('m-name').value.trim(),
+        role:$('m-role').value.trim(),
+        phone:$('m-phone').value.trim(),
+        web:$('m-web').value.trim()
+      })
     });
     const data=await resp.json().catch(()=>({}));
-    if(!resp.ok||!data.url)throw new Error(data.error||'השרת לא זמין (בדוק שהאפליקציה פרוסה ב-Render)');
-    hostedGifUrl=data.url;
-    $('cloud-url-in').value=hostedGifUrl;
+    if(!resp.ok||!data.cardPath)throw new Error(data.error||'השרת לא זמין (בדוק שהאפליקציה פרוסה ב-Render)');
+    hostedCardUrl=base+data.cardPath;
+    hostedGifUrl=base+data.gifPath;
+    $('cloud-url-in').value=hostedCardUrl;
+    $('b-open-card').href=hostedCardUrl;
     $('cloud-url-row').style.display='flex';
-    $('cloud-badge').textContent='✅ קישור מוכן';
+    $('cloud-badge').textContent='🔐 קישור מאובטח מוכן';
     $('cloud-badge').className='pill ok';
     $('cloud-badge').style.display='inline-block';
     $('mail-sig-img').src=hostedGifUrl;
-    toast('החתימה נשמרה בענן! עכשיו לחץ "העתק ל-Gmail" והדבק ב-Ctrl+V','ok');
+    toast('כרטיס הביקור נשמר בצורה מאובטחת! אפשר להעתיק את הקישור או לפתוח אותו','ok');
   }catch(e){
     toast('שגיאה: '+(e.message||'אין חיבור לשרת ההעלאה'),'err');
   }finally{
-    btn.disabled=false;btn.textContent='☁️ צור קישור אוטומטי';
+    btn.disabled=false;btn.textContent='🔐 צור קישור מאובטח לכרטיס';
     setTimeout(()=>$('prog').classList.remove('on'),500);
   }
 };
@@ -1075,7 +1054,7 @@ function render(){
   const hl=S.mgrHov>-1?S.mgrHov:(S.tool==='eraser'?S.hov:-1);
   drawFrame(ctx,proc,S.scrub,0,0,hl,S.scrub<1&&S.pen3d);
   const has=S.strokes.length>0;
-  ['b-play','b-clear','b-gif','b-svg-anim','b-svg','b-png','b-save-file','b-copy','b-ai','b-center','b-copy-mail','b-copy-rich','b-cloud-card','b-card-gif'].forEach(id=>$(id).disabled=!has);
+  ['b-play','b-clear','b-gif','b-svg-anim','b-svg','b-png','b-save-file','b-copy','b-ai','b-center','b-cloud-card','b-card-gif'].forEach(id=>$(id).disabled=!has);
   $('anim-scrub').disabled=!has;
   $('b-undo').disabled=!S.undo.length||S.anim;$('b-redo').disabled=!S.redo.length||S.anim;
   $('stats').textContent=has?`${S.strokes.length} קווים • ${S.tool==='eraser'?'מצב מחק (לחץ על קו למחיקה)':'מצב ציור'}`:'חתום כאן עם העכבר/סטיילוס או העלה סריקה לנייר העתקה';
@@ -1862,7 +1841,7 @@ const TOUR_STEPS=[
   {
     sel:'#tour-mail',
     title:'📧 בונה חתימת מייל ל-Gmail ו-Outlook',
-    desc:'הזינו שם, תפקיד, טלפון ואתר כדי לראות תצוגה מקדימה חיה של חתימת המייל שלכם, ולחצו "📋 העתק HTML למייל" להעתקת קוד מוכן. תמיד אפשר לפתוח את המדריך שוב דרך כפתור "❓ הדרכה" למעלה!'
+    desc:'הזינו שם, תפקיד, טלפון ואתר — ואז בחרו בין יצירת "🔐 קישור מאובטח לכרטיס" (דף כרטיס ביקור אישי עם חתימה מונפשת וקישור לחיץ לאתר/טלפון) לבין "🪪 הורד כרטיס GIF למחשב" לשימוש מקומי. תמיד אפשר לפתוח את המדריך שוב מכפתור "❓ הדרכה" למעלה!'
   }
 ];
 
