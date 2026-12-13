@@ -222,6 +222,12 @@ function readBody(req) {
   });
 }
 
+function resolveCardRepoPath(id, ext) {
+  const m = String(id || '').match(/^(\d{4})(\d{2})-([a-f0-9]{12})$/);
+  if (m) return `${GITHUB_DIR}/${m[1]}-${m[2]}/${id}.${ext}`;
+  return `${GITHUB_DIR}/${id}.${ext}`;
+}
+
 async function ghPutFile(repoPath, base64Content, message) {
   const apiUrl = `https://api.github.com/repos/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}/contents/${repoPath}`;
   const res = await fetch(apiUrl, {
@@ -295,7 +301,9 @@ async function handleCreateCard(req, res) {
   }
 
   const allowedThemes = new Set(['luxury-gold', 'royal-navy', 'marble-gold', 'emerald-dark', 'custom']);
-  const id = crypto.randomBytes(8).toString('hex');
+  const now = new Date();
+  const ym = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+  const id = `${ym}-${crypto.randomBytes(6).toString('hex')}`;
   const meta = {
     id,
     name: sanitizeText(parsed.name || 'כרטיס ביקור', 80),
@@ -311,8 +319,8 @@ async function handleCreateCard(req, res) {
   const metaBuf = Buffer.from(JSON.stringify(meta), 'utf8');
 
   try {
-    await ghPutFile(`${GITHUB_DIR}/${id}.gif`, gifBuf.toString('base64'), `Add card gif ${id}`);
-    await ghPutFile(`${GITHUB_DIR}/${id}.json`, metaBuf.toString('base64'), `Add card meta ${id}`);
+    await ghPutFile(resolveCardRepoPath(id, 'gif'), gifBuf.toString('base64'), `Add card gif ${id}`);
+    await ghPutFile(resolveCardRepoPath(id, 'json'), metaBuf.toString('base64'), `Add card meta ${id}`);
     cacheSet(`gif:${id}`, gifBuf);
     cacheSet(`meta:${id}`, meta);
     return sendJson(res, 200, {
@@ -332,7 +340,7 @@ async function handleServeGif(res, id) {
   let buf = cacheGet(`gif:${id}`);
   if (!buf) {
     try {
-      buf = await ghGetFileBuffer(`${GITHUB_DIR}/${id}.gif`);
+      buf = await ghGetFileBuffer(resolveCardRepoPath(id, 'gif'));
       if (buf) cacheSet(`gif:${id}`, buf);
     } catch (err) {
       console.error('Fetch gif error:', err.message);
@@ -356,7 +364,7 @@ async function handleServeCard(res, id) {
   let meta = cacheGet(`meta:${id}`);
   if (!meta) {
     try {
-      const buf = await ghGetFileBuffer(`${GITHUB_DIR}/${id}.json`);
+      const buf = await ghGetFileBuffer(resolveCardRepoPath(id, 'json'));
       if (buf) {
         meta = JSON.parse(buf.toString('utf8'));
         cacheSet(`meta:${id}`, meta);
@@ -476,10 +484,10 @@ const server = http.createServer((req, res) => {
     return handleCreateCard(req, res);
   }
 
-  const gifMatch = req.method === 'GET' && urlPath.match(/^\/g\/([a-f0-9]{16})\.gif$/);
+  const gifMatch = req.method === 'GET' && urlPath.match(/^\/g\/((?:\d{6}-[a-f0-9]{12}|[a-f0-9]{16}))\.gif$/);
   if (gifMatch) return handleServeGif(res, gifMatch[1]);
 
-  const cardMatch = req.method === 'GET' && urlPath.match(/^\/s\/([a-f0-9]{16})$/);
+  const cardMatch = req.method === 'GET' && urlPath.match(/^\/s\/((?:\d{6}-[a-f0-9]{12}|[a-f0-9]{16}))$/);
   if (cardMatch) return handleServeCard(res, cardMatch[1]);
 
   if (req.method === 'GET' && (urlPath === '/' || urlPath === '/index.html')) {

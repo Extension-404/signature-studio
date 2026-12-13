@@ -1569,10 +1569,14 @@ function buildGif(w,h,frames,inkHex,bgMode,fullColor,loopCount){
 
   wStr('GIF89a');w16(w);w16(h);
   if(fullColor){
-    b.push(0x80|(7<<4)|7,0,0); // 256 colors: 0=transparent, 1..216=6x6x6 cube, 217..255=39 grayscale
-    b.push(255,255,255);
+    b.push(0x80|(7<<4)|7,0,0); // 256 colors: 0=transparent, 1..216=6x6x6 cube, 217..232=exact bg->ink ramp, 233..255=23 grayscale
+    b.push(bg[0],bg[1],bg[2]);
     for(let r=0;r<6;r++)for(let g=0;g<6;g++)for(let bl=0;bl<6;bl++)b.push(Math.round(r*51),Math.round(g*51),Math.round(bl*51));
-    for(let i=0;i<39;i++){const v=Math.round(i*255/38);b.push(v,v,v);}
+    for(let i=0;i<16;i++){
+      const t=i/15;
+      b.push(Math.round(bg[0]*(1-t)+ink[0]*t),Math.round(bg[1]*(1-t)+ink[1]*t),Math.round(bg[2]*(1-t)+ink[2]*t));
+    }
+    for(let i=0;i<23;i++){const v=Math.round(i*255/22);b.push(v,v,v);}
   }else{
     b.push(0x80|(4<<4)|4,0,0); // 32 colors: 0=bg/transparent, 1..31=gradient bg->ink
     for(let i=0;i<32;i++){
@@ -1606,13 +1610,20 @@ function buildGif(w,h,frames,inkHex,bgMode,fullColor,loopCount){
           g=Math.round(g*af+255*(1-af));
           bl=Math.round(bl*af+255*(1-af));
         }
-        // שימוש אמיתי ב-39 גווני האפור (אינדקס 217..255) כשהפיקסל ניטרלי
-        const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);
-        if(mx-mn<14){
-          const gray=Math.round(0.299*r+0.587*g+0.114*bl);
-          idx[i]=217+Math.min(38,Math.round(gray*38/255));
+        // מיפוי מדויק לצבע הרקע, הדיו וקצוות ההחלקה (אינדקס 217..232) לפני קוביית הצבעים
+        const pr=r-bg[0],pg=g-bg[1],pb=bl-bg[2];
+        const t=Math.max(0,Math.min(1,(pr*dr+pg*dg+pb*db)/d2));
+        const er=bg[0]+t*dr-r,eg=bg[1]+t*dg-g,eb=bg[2]+t*db-bl;
+        if(er*er+eg*eg+eb*eb<=256){
+          idx[i]=217+Math.round(t*15);
         }else{
-          idx[i]=1+Math.round(r/51)*36+Math.round(g/51)*6+Math.round(bl/51);
+          const mx=Math.max(r,g,bl),mn=Math.min(r,g,bl);
+          if(mx-mn<10){
+            const gray=Math.round(0.299*r+0.587*g+0.114*bl);
+            idx[i]=233+Math.min(22,Math.round(gray*22/255));
+          }else{
+            idx[i]=1+Math.round(r/51)*36+Math.round(g/51)*6+Math.round(bl/51);
+          }
         }
       }
     }else if(tr){
